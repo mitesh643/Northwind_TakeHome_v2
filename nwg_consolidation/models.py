@@ -1,0 +1,147 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from enum import Enum
+
+
+class Disposition(str, Enum):
+    POST = "post"
+    REJECT = "reject"
+    HOLD = "hold"
+
+
+@dataclass(frozen=True)
+class SourceRef:
+    file: str
+    row: int | None = None
+    record_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Entity:
+    entity_id: str
+    legal_name: str
+    functional_currency: str
+    ownership_pct: Decimal | None
+    acquisition_date: date | None
+    financial_year_end: str
+    tb_file: str
+
+
+@dataclass(frozen=True)
+class GroupAccount:
+    account_code: str
+    account_name: str
+    account_type: str
+    statement: str
+    normal_balance: str
+
+
+@dataclass(frozen=True)
+class AccountMapping:
+    entity_id: str
+    local_code: str
+    local_name: str
+    group_code: str
+    source_group_code: str
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class LedgerRecord:
+    entity_id: str
+    account_code: str
+    account_name: str
+    group_code: str | None
+    currency: str
+    balance: Decimal
+    source: SourceRef
+    original_values: tuple[tuple[str, str], ...]
+    journal_id: str | None = None
+    journal_line: int | None = None
+
+
+@dataclass(frozen=True)
+class MonthlyAmount:
+    ledger_code: str
+    month: str
+    balance: Decimal
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class SubledgerControl:
+    entity_id: str
+    ledger: str
+    currency: str
+    control_total: Decimal
+    as_of: date
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class JournalLine:
+    account: str
+    debit: Decimal
+    credit: Decimal
+    memo: str | None
+    line_number: int
+
+
+@dataclass(frozen=True)
+class Journal:
+    journal_id: str
+    entity_id: str
+    journal_date: date
+    description: str
+    prepared_by: str
+    lines: tuple[JournalLine, ...]
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class Issue:
+    issue_id: str
+    classification: str
+    message: str
+    source: SourceRef
+    amount: Decimal | None = None
+    currency: str | None = None
+
+
+@dataclass(frozen=True)
+class JournalDecision:
+    journal_id: str
+    disposition: Disposition
+    reasons: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ValidationCheck:
+    name: str
+    passed: bool
+    details: str
+    blocking: bool = False
+
+
+@dataclass(frozen=True)
+class InputBundle:
+    entities: dict[str, Entity]
+    group_accounts: dict[str, GroupAccount]
+    mappings: dict[str, dict[str, AccountMapping]]
+    ledger: tuple[LedgerRecord, ...]
+    monthly_amounts: tuple[MonthlyAmount, ...]
+    subledger_controls: tuple[SubledgerControl, ...]
+    journals: tuple[Journal, ...]
+
+
+@dataclass(frozen=True)
+class Phase1Result:
+    bundle: InputBundle
+    raw_ledger: tuple[LedgerRecord, ...]
+    adjusted_ledger: tuple[LedgerRecord, ...]
+    journal_decisions: tuple[JournalDecision, ...]
+    issues: tuple[Issue, ...]
+    checks: tuple[ValidationCheck, ...]
