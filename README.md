@@ -30,8 +30,7 @@ python -m nwg_consolidation.pipeline --phase phase3 --data data --output output
 
 This writes `consolidated_tb.csv`, `balance_sheet.json`,
 `profit_and_loss.json`, `changes_in_equity.json`, `eliminations.csv`,
-`issues.json`, and `control_figures_XX.json` under `output/`. Replace `XX`
-with the submitter initials if this implementation is used as the submission.
+`issues.json`, and `control_figures_ABC.json` under `output/`.
 The placeholder cannot be replaced until initials are confirmed.
 
 Live LLM review is optional and off by default:

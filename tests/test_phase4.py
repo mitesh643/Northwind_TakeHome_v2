@@ -65,7 +65,7 @@ def test_phase3_outputs_are_reproducible(tmp_path: Path) -> None:
         "changes_in_equity.json",
         "eliminations.csv",
         "issues.json",
-        "control_figures_XX.json",
+        "control_figures_ABC.json",
     )
     for name in names:
         assert (first / name).read_bytes() == (second / name).read_bytes()

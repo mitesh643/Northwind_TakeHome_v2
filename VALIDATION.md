@@ -130,3 +130,68 @@ mapping and duplicate checks.
 
 The correction run produces 14 posts, 2 rejects and 4 holds. It does not change
 the source batch or turn missing external documentation into accounting evidence.
+
+## Genuine AI mistakes and corrections
+
+### 1. NCI profit used raw H2 profit
+
+- **Original behavior:** `profit_nci` used INR 42m monthly H2 profit and
+  multiplied 20% without accepted India journal effects.
+- **Impact:** overstated supported NCI profit and did not reflect the
+  adjusted India ledger.
+- **Detection:** the final independent financial review compared H2 monthly
+  P&L to accepted India P&L journals.
+- **Correction:** `acquisition.py` derives post-acquisition profit from monthly
+  P&L and accepted applicable journals; `nci_profit_gbp` uses that adjusted profit.
+- **Regression:** `test_india_closing_net_assets_include_supported_journals`
+  verifies INR 32.8m post-acquisition profit and GBP 60,858.06 NCI profit.
+- **Correcting commit:** `4eb6571`.
+
+### 2. UK payable remeasurement changed only 7300
+
+- **Original behavior:** the payable remeasurement was posted as an isolated
+  PL/7300 amount and did not update the balance-sheet payable.
+- **Impact:** the UK payable remained at GBP 490,707.72 and could not reconcile
+  to the translated US receivable.
+- **Detection:** the independent intercompany reconciliation showed a closing
+  payable of GBP 502,665.60 plus the transit adjustment of GBP 8,108.54.
+- **Correction:** `consolidation.py` now records balanced 2150/7300
+  remeasurement entries and separate 2150/6300 transit entries.
+- **Regression:** `test_uk_usable_fx_adjustment_and_sgd_gap_are_separate`
+  verifies the FX and payable adjustments, and
+  `test_supported_intercompany_reconciliation_reaches_zero_residual`.
+- **Correcting commit:** `4eb6571`.
+
+### 3. Intercompany control used a P&L residual
+
+- **Original behavior:** `intercompany_difference` reported the matched P&L
+  residual GBP 2,124.83 rather than the balance reconciliation.
+- **Impact:** the required control could conceal the GBP 20,066.42 balance
+  difference and its remeasurement/transit causes.
+- **Detection:** the fresh-clone audit separately recomputed balance and P&L
+  populations.
+- **Correction:** reporting now returns an object with original difference,
+  remeasurement, transit, residual and separate matched/full P&L residuals.
+- **Regression:** `test_control_figure_keys_are_exact` and
+  `test_supported_intercompany_reconciliation_reaches_zero_residual`.
+- **Correcting commit:** `4eb6571`.
+
+### 4. Statement and control signs were presentation-only
+
+- **Original behavior:** revenue and negative equity/liability internal signs
+  were copied directly into generated statements and control values.
+- **Impact:** revenue appeared negative and liabilities/equity were under
+  incorrect sign conventions.
+- **Detection:** output inspection in the Phase 3 audit identified negative
+  revenue and negative statement liabilities.
+- **Correction:** `reporting.py` now uses explicit presentation rules for
+  revenue, liabilities, equity, contra-assets and abnormal balances.
+- **Regression:** `test_statement_presentation_handles_abnormal_and_contra_balances`
+  covers positive/negative abnormal cases.
+- **Correcting commit:** `4eb6571`.
+
+## AI transcript availability
+
+The repository contains no complete contributing construction conversation
+export and no external chat link. Only the deterministic runtime agent transcript
+is present. It is not a construction transcript and is not represented as one.

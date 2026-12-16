@@ -94,6 +94,53 @@ disposition.
 7. **Remaining nulls:** missing GBP/SGD closing, UK historical acquisition,
    and unavailable equity/CTA data remain indeterminate and are not plugged.
 
+## Decision register
+
+1. **Python 3.11 plus standard library and pytest**
+   - Alternative: generic workflow framework or database.
+   - Trade-off: rejected to preserve readability and interview explainability;
+     pytest adds only test tooling.
+   - Accepted suggestion: simple modular Python and deterministic Decimal logic.
+
+2. **Decimal and immutable source-linked records**
+   - Alternative: binary floating-point or mutable dictionaries.
+   - Trade-off: Decimal avoids rounding defects but requires explicit precision;
+     immutable dataclasses add code but improve lineage and testing.
+   - Accepted suggestion: preserve source references and original values.
+
+3. **Conservative journal disposition**
+   - Alternative: post all balanced journals or hold all ambiguous entries.
+   - Trade-off: 14-post/2-reject/4-hold is explicit and conservative, but holds
+     some otherwise balanced entries until evidence resolves them.
+   - Accepted suggestion: deterministic post/reject/hold boundaries; rejected
+     human-overridden or evidence-dependent posting to an LLM.
+
+4. **One bounded live LLM adapter**
+   - Alternative: no AI integration or an unconstrained agentic loop.
+   - Trade-off: optional live review adds limited semantic explanation but
+     defaults to deterministic fallback and cannot authorize postings.
+   - Accepted suggestion: a single restricted issue-review agent; no agent was
+     allowed to modify ledgers or source files.
+
+5. **Source-derived acquisition and intercompany values**
+   - Alternative: constants or configuration-file values.
+   - Trade-off: parsing Markdown/table text is more fragile, but it keeps
+     financial answers traceable to evidence and mutation-sensitive.
+   - Accepted suggestion: use supplied evidence rather than invented subtotals.
+
+6. **Explicit intercompany balance and P&L residuals**
+   - Alternative: one net residual balancing adjustment.
+   - Trade-off: two residuals are visible and more accounting work, but they
+     prevent a P&L residual from masquerading as a balance reconciliation.
+   - Accepted suggestion: report original difference, breakdown and residual
+     separately while posting the supported P&L difference to 7300.
+
+7. **Partial rather than guessed final statements**
+   - Alternative: infer missing rates/equity or use zero balancing plugs.
+   - Trade-off: fewer final figures are numeric, but null/partial states avoid
+     false precision and unsupported financial reporting.
+   - Accepted suggestion: preserve known amounts and unresolved dependencies.
+
 ## Current environment
 
 The supplied workspace was not a Git checkout and the `git` command was not

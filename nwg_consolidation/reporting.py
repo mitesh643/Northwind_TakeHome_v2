@@ -241,6 +241,7 @@ def write_control_figures(
     output_dir: Path,
     phase1: Phase1Result,
     phase2: Phase2Result,
+    initials: str = "ABC",
 ) -> tuple[dict, Path]:
     bundle = phase1.bundle
     gbp_inr_h2 = get_gbp_cross_rate(bundle, "INR", "h2_average")
@@ -348,6 +349,13 @@ def write_control_figures(
             "held": counts["hold"],
         },
     }
-    path = output_dir / "control_figures_XX.json"
+    safe_initials = "".join(
+        character
+        for character in initials.strip()
+        if character.isalnum()
+    )
+    if not safe_initials:
+        raise ValueError("control figure initials must contain at least one alphanumeric character")
+    path = output_dir / f"control_figures_{safe_initials}.json"
     path.write_text(json.dumps(figures, indent=2) + "\n", encoding="utf-8")
     return figures, path

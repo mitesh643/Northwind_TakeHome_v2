@@ -75,7 +75,7 @@ def run_phase3(
     equity_path = write_changes_in_equity(output_dir)
     elimination_path = write_eliminations(output_dir, phase2)
     control_figures, control_path = write_control_figures(
-        output_dir, phase1, phase2
+        output_dir, phase1, phase2, initials="ABC"
     )
     transcript_path = write_agent_transcript(
         output_dir,

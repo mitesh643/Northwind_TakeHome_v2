@@ -38,7 +38,7 @@ def test_phase3_writes_all_mandatory_files(tmp_path: Path) -> None:
 def test_control_figure_keys_are_exact(tmp_path: Path) -> None:
     result = run_phase3(DATA, tmp_path)
     figures = json.loads(
-        (tmp_path / "control_figures_XX.json").read_text(encoding="utf-8")
+        (tmp_path / "control_figures_ABC.json").read_text(encoding="utf-8")
     )
 
     assert set(figures) == {

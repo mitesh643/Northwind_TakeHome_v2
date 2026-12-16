@@ -11,6 +11,7 @@
 - [x] Validation record updated with executed commands.
 - [x] Reflection written.
 - [x] Source and prompt-injection validation tests included.
-- [ ] User initials replace `XX` in final control filename.
+- [x] Control filename uses confirmed initials: `control_figures_ABC.json`.
 - [ ] Bundle ID `NWG-D0BC` included in submission email.
-- [ ] Complete contributing AI conversation export is attached or linked.
+- [ ] Complete contributing AI conversation export is unavailable in the workspace;
+  attach or link it before submission if obtainable.
