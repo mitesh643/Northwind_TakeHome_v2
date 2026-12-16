@@ -32,6 +32,7 @@ This writes `consolidated_tb.csv`, `balance_sheet.json`,
 `profit_and_loss.json`, `changes_in_equity.json`, `eliminations.csv`,
 `issues.json`, and `control_figures_XX.json` under `output/`. Replace `XX`
 with the submitter initials if this implementation is used as the submission.
+The placeholder cannot be replaced until initials are confirmed.
 
 Live LLM review is optional and off by default:
 
@@ -46,3 +47,12 @@ The live adapter sends only issue IDs, classifications, amounts/currency,
 source references and issue messages. It cannot post journals or modify
 financial source files. Missing credentials or invalid live responses fall back
 to deterministic recommendations; malformed live JSON is retried once.
+
+## Phase 4 verification
+
+```powershell
+python -m pytest
+python -m compileall -q nwg_consolidation tests
+python -m nwg_consolidation.pipeline --phase phase3 --data data --output output
+git status --short --branch
+```

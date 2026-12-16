@@ -82,6 +82,44 @@ correction; original data was never changed.
   permits only hold/reject/review, retries malformed JSON once, and falls back
   to deterministic recommendations. Transcript output contains no API key.
 
+## Phase 4 validation
+
+- Full Phase 1–4 pytest suite: **39 passed**.
+- Full pytest suite includes Phase 1 ingestion, Phase 2 consolidation,
+  Phase 3 reporting/agent and Phase 4 mutation/reproducibility/security tests.
+- Final verification reruns offline execution with no API key.
+- A copied, mutated US cash amount must make the US trial-balance check fail.
+- Repeated Phase 3 runs must produce byte-identical mandatory reports.
+- The JE-006 prompt-injection memo must not change the reject disposition or
+  suppress its security and balance issues.
+
+## Batch 1 and Batch 2 correction validation
+
+- Batch 1 correction commit: `4eb6571` —
+  `Fix source-driven NCI and intercompany accounting`.
+- Batch 2 validation commit: `1ee80ee` —
+  `Add independent validation and mutation regressions`.
+- `python -m pytest` — **39 passed**.
+- Independent NCI calculation:
+  monthly H2 profit INR 42m; accepted India journal effect -INR 9.2m;
+  post-acquisition profit INR 32.8m; NCI profit INR 6.56m;
+  closing net assets INR 710.8m; closing NCI INR 142.16m;
+  GBP/INR closing 107.28186; closing NCI GBP 1,325,107.53;
+  NCI profit GBP 60,858.06.
+- Independent intercompany calculation:
+  US receivable at closing GBP 510,774.14;
+  UK recorded payable GBP 490,707.72;
+  closing remeasurement GBP 11,957.88;
+  transit GBP 8,108.54;
+  original difference GBP 20,066.42;
+  adjusted payable GBP 510,774.14;
+  residual after resolution GBP 0.00;
+  matched P&L residual GBP 2,124.83;
+  full P&L residual GBP 1,966.21.
+- Mutation tests cover acquisition consideration/net assets, India P&L and
+  accepted journals, ownership, intercompany population, missing SGD closing,
+  journal validity and statement presentation.
+
 ## Phase 1 journal correction
 
 A review after the first Phase 1 run found that eight balanced, in-period,

@@ -73,6 +73,27 @@ disposition.
 - UK historical acquisition, investment elimination and goodwill remain isolated
   and indeterminate until acquisition evidence is supplied. No UK plug is added.
 
+## Batch 1 correction decisions
+
+1. **Source evidence over constants:** acquisition consideration and net assets
+   are parsed from `acquisition_note.md`; intercompany totals and counterpart
+   populations come from `intercompany.csv`.
+2. **India profit bridge:** H2 profit comes from monthly P&L, and only accepted
+   India P&L journals modify post-acquisition profit and NCI.
+3. **Intercompany remeasurement:** the UK USD payable is increased to its
+   derived closing GBP amount, with a separate 2150/7300 remeasurement entry.
+4. **Intercompany transit:** the US-only December invoice is separately
+   represented as a balanced 2150/6300 year-end adjustment, without inventing
+   unsupported extra evidence.
+5. **Balance vs P&L residual:** the balance control reports the supported
+   20,066.42 GBP pre-resolution difference and zero residual; the P&L residual
+   remains separately identifiable.
+6. **Statement presentation:** internal ledgers retain debit-positive/credit-
+   negative signs, while reporting converts revenue, liabilities, equity,
+   contra-assets and abnormal balances explicitly.
+7. **Remaining nulls:** missing GBP/SGD closing, UK historical acquisition,
+   and unavailable equity/CTA data remain indeterminate and are not plugged.
+
 ## Current environment
 
 The supplied workspace was not a Git checkout and the `git` command was not
