@@ -107,6 +107,10 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             )
         )
 
+    intercompany, intercompany_issues, intercompany_checks = reconcile_intercompany(bundle)
+    issues.extend(intercompany_issues)
+    checks.extend(intercompany_checks)
+
     # UK USD payable: remeasure the supplied transaction amount at closing.
     uk_payable = next(
         (
@@ -119,26 +123,92 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     )
     closing_gbp_usd = get_gbp_cross_rate(bundle, "USD", "closing")
     if uk_payable is not None and closing_gbp_usd is not None:
-        txn_amount = dict(uk_payable.original_values).get("txn_amount")
-        if txn_amount:
-            remeasured_gbp = Decimal(txn_amount) / closing_gbp_usd
-            recorded_gbp = uk_payable.balance
-            fx_difference = recorded_gbp - remeasured_gbp
+        if intercompany.remeasurement_gbp != 0:
             records.append(
                 ConsolidatedRecord(
                     entity_id="UK",
                     local_account_code="2150",
                     local_account_name="Due to Northwind Inc",
-                    group_account="7300",
-                    account_name="Foreign exchange gains and losses",
-                    statement="PL",
+                    group_account="2150",
+                    account_name="Intercompany payables",
+                    statement="BS",
                     local_currency="GBP",
-                    local_amount=fx_difference,
-                    gbp_amount=fx_difference,
+                    local_amount=-intercompany.remeasurement_gbp,
+                    gbp_amount=-intercompany.remeasurement_gbp,
                     rate=Decimal("1"),
                     rate_type="closing remeasurement",
                     source=uk_payable.source,
                     adjustment="UK USD payable remeasurement",
+                )
+            )
+            records.append(
+                ConsolidatedRecord(
+                    entity_id="UK",
+                    local_account_code="7300",
+                    local_account_name="UK USD payable remeasurement",
+                    group_account="7300",
+                    account_name="Foreign exchange gains and losses",
+                    statement="PL",
+                    local_currency="GBP",
+                    local_amount=intercompany.remeasurement_gbp,
+                    gbp_amount=intercompany.remeasurement_gbp,
+                    rate=Decimal("1"),
+                    rate_type="closing remeasurement",
+                    source=uk_payable.source,
+                    adjustment="UK USD payable remeasurement",
+                )
+            )
+        if intercompany.transit_gbp != 0:
+            records.append(
+                ConsolidatedRecord(
+                    entity_id="UK",
+                    local_account_code="2150",
+                    local_account_name="Due to Northwind Inc",
+                    group_account="2150",
+                    account_name="Intercompany payables",
+                    statement="BS",
+                    local_currency="GBP",
+                    local_amount=-intercompany.transit_gbp,
+                    gbp_amount=-intercompany.transit_gbp,
+                    rate=Decimal("1"),
+                    rate_type="closing transit invoice",
+                    source=next(
+                        record.source
+                        for record in bundle.intercompany
+                        if record.reporting_entity == "US"
+                        and record.doc_ref not in {
+                            uk_record.doc_ref
+                            for uk_record in bundle.intercompany
+                            if uk_record.reporting_entity == "UK"
+                        }
+                    ),
+                    adjustment="UK year-end intercompany transit",
+                )
+            )
+            records.append(
+                ConsolidatedRecord(
+                    entity_id="UK",
+                    local_account_code="8210",
+                    local_account_name="Transit management charges",
+                    group_account="6300",
+                    account_name="Intercompany management fees",
+                    statement="PL",
+                    local_currency="GBP",
+                    local_amount=intercompany.transit_gbp,
+                    gbp_amount=intercompany.transit_gbp,
+                    rate=Decimal("1"),
+                    rate_type="closing transit invoice",
+                    source=next(
+                        record.source
+                        for record in bundle.intercompany
+                        if record.reporting_entity == "US"
+                        and record.doc_ref not in {
+                            uk_record.doc_ref
+                            for uk_record in bundle.intercompany
+                            if uk_record.reporting_entity == "UK"
+                        }
+                    ),
+                    adjustment="UK year-end intercompany transit",
                 )
             )
             checks.append(
@@ -146,8 +216,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     name="uk_usd_payable_remeasurement",
                     passed=True,
                     details=(
-                        f"remeasured payable {remeasured_gbp} GBP; "
-                        f"recorded balance {recorded_gbp} GBP"
+                        f"remeasured existing payable {intercompany.remeasurement_gbp} GBP; "
+                        f"transit payable {intercompany.transit_gbp} GBP"
                     ),
                     blocking=False,
                 )
@@ -194,23 +264,17 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             )
         )
 
-    intercompany_issues, intercompany_checks = reconcile_intercompany(bundle)
-    issues.extend(intercompany_issues)
-    checks.extend(intercompany_checks)
-
     closing_gbp_usd = get_gbp_cross_rate(bundle, "USD", "closing")
     average_gbp_usd = get_gbp_cross_rate(bundle, "USD", "average")
     uk_ic_records = [
         record for record in bundle.intercompany
         if record.reporting_entity == "UK"
     ]
-    matched_usd = Decimal("629840")
     if closing_gbp_usd is not None:
-        matched_gbp = matched_usd / closing_gbp_usd
         source = next(
             record.source
             for record in bundle.intercompany
-            if record.doc_ref == "INV-US-2201"
+            if record.reporting_entity == "US"
         )
         records.append(
             ConsolidatedRecord(
@@ -221,8 +285,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany receivables",
                 statement="BS",
                 local_currency="USD",
-                local_amount=-matched_usd,
-                gbp_amount=-matched_gbp,
+                local_amount=-intercompany.us_invoice_total_usd,
+                gbp_amount=-intercompany.us_receivable_gbp,
                 rate=closing_gbp_usd,
                 rate_type="closing elimination",
                 source=source,
@@ -238,8 +302,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany payables",
                 statement="BS",
                 local_currency="GBP",
-                local_amount=matched_gbp,
-                gbp_amount=matched_gbp,
+                local_amount=intercompany.adjusted_payable_gbp,
+                gbp_amount=intercompany.adjusted_payable_gbp,
                 rate=Decimal("1"),
                 rate_type="remeasured elimination",
                 source=source,
@@ -250,17 +314,20 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             ValidationCheck(
                 name="matched_intercompany_balance_elimination",
                 passed=True,
-                details=f"matched {matched_usd} USD / {matched_gbp} GBP",
+                details=(
+                    f"US receivable {intercompany.us_receivable_gbp} GBP; "
+                    f"adjusted UK payable {intercompany.adjusted_payable_gbp} GBP"
+                ),
                 blocking=True,
             )
         )
     if average_gbp_usd is not None:
-        us_fee_gbp = matched_usd / average_gbp_usd
+        us_fee_gbp = intercompany.us_invoice_total_usd / average_gbp_usd
         uk_fee_gbp = sum(
             (record.booked_amount for record in uk_ic_records),
             Decimal(0),
-        )
-        residual_gbp = us_fee_gbp - uk_fee_gbp
+        ) + intercompany.transit_gbp
+        residual_gbp = intercompany.full_pnl_residual_gbp
         source = next(
             record.source
             for record in bundle.intercompany
@@ -275,7 +342,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany management fee income",
                 statement="PL",
                 local_currency="USD",
-                local_amount=-matched_usd,
+                local_amount=-intercompany.us_invoice_total_usd,
                 gbp_amount=-us_fee_gbp,
                 rate=average_gbp_usd,
                 rate_type="average elimination",
@@ -330,7 +397,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 issue_id="IC-PNL-FX-RESIDUAL",
                 classification="missing_evidence",
                 message=(
-                    "the matched P&L residual is posted to 7300; "
+                    "the full supported P&L residual is posted to 7300; "
                     "the unmatched December invoice still requires cutoff and FX confirmation"
                 ),
                 source=source,
@@ -393,6 +460,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     return Phase2Result(
         consolidated_records=tuple(records),
         acquisition=acquisition,
+        intercompany=intercompany,
         issues=tuple(issues),
         checks=tuple(checks),
     )

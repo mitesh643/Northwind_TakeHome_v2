@@ -79,6 +79,7 @@ def test_india_closing_net_assets_include_supported_journals() -> None:
     assert phase2.acquisition.closing_net_assets_inr == Decimal("710800000")
     assert phase2.acquisition.nci_closing_inr == Decimal("142160000")
     assert _two(phase2.acquisition.nci_gbp_closing) == Decimal("1325107.53")
+    assert _two(phase2.acquisition.nci_profit_gbp) == Decimal("60858.06")
 
 
 def test_intercompany_population_and_missing_invoice_are_visible() -> None:
@@ -98,7 +99,7 @@ def test_intercompany_population_and_missing_invoice_are_visible() -> None:
         if record.adjustment == "matched intercompany P&L exchange difference"
     ]
     assert len(residual) == 1
-    assert _two(residual[0].gbp_amount) == Decimal("2124.83")
+    assert _two(residual[0].gbp_amount) == Decimal("1966.21")
 
 
 def test_uk_usable_fx_adjustment_and_sgd_gap_are_separate() -> None:
@@ -108,9 +109,17 @@ def test_uk_usable_fx_adjustment_and_sgd_gap_are_separate() -> None:
     fx_records = [
         record for record in phase2.consolidated_records
         if record.adjustment == "UK USD payable remeasurement"
+        and record.group_account == "7300"
     ]
     assert len(fx_records) == 1
     assert _two(fx_records[0].gbp_amount) == Decimal("11957.88")
+    payable_remeasurement = [
+        record for record in phase2.consolidated_records
+        if record.adjustment == "UK USD payable remeasurement"
+        and record.group_account == "2150"
+    ]
+    assert len(payable_remeasurement) == 1
+    assert _two(payable_remeasurement[0].gbp_amount) == Decimal("-11957.88")
 
     sgd_issues = [
         issue for issue in phase2.issues
@@ -158,3 +167,20 @@ def test_phase2_preserves_source_files() -> None:
     _, phase2 = run_phase2(DATA)
     assert phase2.consolidated_records
     assert _data_hashes() == before
+
+
+def test_supported_intercompany_reconciliation_reaches_zero_residual() -> None:
+    _, phase2 = run_phase2(DATA)
+
+    reconciliation = phase2.intercompany
+    assert _two(reconciliation.us_receivable_gbp) == Decimal("510774.14")
+    assert reconciliation.uk_recorded_payable_gbp == Decimal("490707.72")
+    assert _two(reconciliation.remeasurement_gbp) == Decimal("11957.88")
+    assert _two(reconciliation.transit_gbp) == Decimal("8108.54")
+    assert _two(reconciliation.adjusted_payable_gbp) == Decimal("510774.14")
+    assert _two(reconciliation.original_balance_difference_gbp) == Decimal(
+        "20066.42"
+    )
+    assert _two(reconciliation.residual_after_resolution_gbp) == Decimal("0.00")
+    assert _two(reconciliation.matched_pnl_residual_gbp) == Decimal("2124.83")
+    assert _two(reconciliation.full_pnl_residual_gbp) == Decimal("1966.21")

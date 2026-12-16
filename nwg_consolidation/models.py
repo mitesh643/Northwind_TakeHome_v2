@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import Enum
@@ -138,6 +138,7 @@ class InputBundle:
     fx_rates: tuple[FxRate, ...] = ()
     intercompany: tuple[IntercompanyRecord, ...] = ()
     prior_year_group: tuple[PriorYearGroupAmount, ...] = ()
+    acquisition_evidence: dict[str, Decimal] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -212,15 +213,36 @@ class AcquisitionResult:
     nci_completion_inr: Decimal
     goodwill_inr: Decimal
     goodwill_gbp_closing: Decimal
+    post_acquisition_profit_inr: Decimal
+    nci_profit_inr: Decimal
+    nci_profit_gbp: Decimal
     closing_net_assets_inr: Decimal
     nci_closing_inr: Decimal
     nci_gbp_closing: Decimal
 
 
 @dataclass(frozen=True)
+class IntercompanyReconciliation:
+    us_invoice_total_usd: Decimal
+    uk_invoice_total_usd: Decimal
+    matched_usd: Decimal
+    unmatched_us_total_usd: Decimal
+    us_receivable_gbp: Decimal
+    uk_recorded_payable_gbp: Decimal
+    remeasurement_gbp: Decimal
+    transit_gbp: Decimal
+    adjusted_payable_gbp: Decimal
+    original_balance_difference_gbp: Decimal
+    residual_after_resolution_gbp: Decimal
+    matched_pnl_residual_gbp: Decimal
+    full_pnl_residual_gbp: Decimal
+
+
+@dataclass(frozen=True)
 class Phase2Result:
     consolidated_records: tuple[ConsolidatedRecord, ...]
     acquisition: AcquisitionResult
+    intercompany: IntercompanyReconciliation
     issues: tuple[Issue, ...]
     checks: tuple[ValidationCheck, ...]
 

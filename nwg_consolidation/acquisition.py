@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import re
 from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
 
 from nwg_consolidation.fx import get_gbp_cross_rate, get_direct_rate
 from nwg_consolidation.models import (
@@ -10,6 +12,51 @@ from nwg_consolidation.models import (
     LedgerRecord,
     ValidationCheck,
 )
+
+
+def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal]:
+    text = (data_dir / "acquisition_note.md").read_text(encoding="utf-8")
+    consideration_match = re.search(
+        r"Consideration:\*\*\s*INR\s*([\d,]+)",
+        text,
+        re.IGNORECASE,
+    )
+    interest_match = re.search(
+        r"Interest acquired:\*\*\s*([\d]+)\%",
+        text,
+        re.IGNORECASE,
+    )
+    if consideration_match is None or interest_match is None:
+        raise ValueError("acquisition note is missing consideration or ownership")
+
+    def table_amount(label: str) -> Decimal:
+        match = re.search(
+            rf"{re.escape(label)}\s*\|\s*([\d,]+)",
+            text,
+            re.IGNORECASE,
+        )
+        if match is None:
+            raise ValueError(f"acquisition note is missing {label}")
+        return Decimal(match.group(1).replace(",", ""))
+
+    share_capital = table_amount("Equity share capital")
+    reserves = table_amount("Reserves and surplus at 1 April 2024")
+    pre_acquisition_profit = table_amount(
+        "Profit for 1 April to 30 June 2024"
+    )
+    completion_net_assets = (
+        share_capital + reserves + pre_acquisition_profit
+    )
+    return {
+        "consideration_inr": Decimal(
+            consideration_match.group(1).replace(",", "")
+        ),
+        "ownership_pct": Decimal(interest_match.group(1)),
+        "share_capital_inr": share_capital,
+        "reserves_inr": reserves,
+        "pre_acquisition_profit_inr": pre_acquisition_profit,
+        "completion_net_assets_inr": completion_net_assets,
+    }
 
 
 def calculate_india_acquisition(
@@ -23,10 +70,11 @@ def calculate_india_acquisition(
         lambda value: value.quantize(two_places, rounding=ROUND_HALF_UP)
     )
 
-    consideration_inr = Decimal("690000000")
-    completion_net_assets_inr = Decimal("678000000")
-    share_pct = Decimal("80") / Decimal("100")
-    nci_pct = Decimal("20") / Decimal("100")
+    evidence = bundle.acquisition_evidence
+    consideration_inr = evidence["consideration_inr"]
+    completion_net_assets_inr = evidence["completion_net_assets_inr"]
+    share_pct = evidence["ownership_pct"] / Decimal("100")
+    nci_pct = Decimal("1") - share_pct
 
     usd_inr_spot = get_direct_rate(bundle, "USD", "INR", "spot")
     gbp_inr_spot = get_gbp_cross_rate(bundle, "INR", "spot")
@@ -100,17 +148,20 @@ def calculate_india_acquisition(
     goodwill = consideration_inr - parent_share
     goodwill_gbp = goodwill / gbp_inr_closing
 
-    monthly_h2_profit = Decimal(0)
     monthly_rows = [
         amount
         for amount in bundle.monthly_amounts
         if amount.month >= "2024-07" and amount.month <= "2024-12"
     ]
-    revenue = sum(
-        (amount.balance for amount in monthly_rows if amount.ledger_code == "IN-REV"),
+    monthly_revenue = -sum(
+        (
+            amount.balance
+            for amount in monthly_rows
+            if amount.ledger_code == "IN-REV"
+        ),
         Decimal(0),
     )
-    h2_expenses = sum(
+    monthly_expenses = sum(
         (
             amount.balance
             for amount in monthly_rows
@@ -118,7 +169,7 @@ def calculate_india_acquisition(
         ),
         Decimal(0),
     )
-    monthly_h2_profit = revenue - h2_expenses
+    monthly_h2_profit = monthly_revenue - monthly_expenses
 
     accepted_india_journal_profit_effect = Decimal(0)
     for record in adjusted_ledger:
@@ -140,19 +191,22 @@ def calculate_india_acquisition(
         if account is not None and account.statement == "PL":
             accepted_india_journal_profit_effect -= record.balance
 
-    closing_net_assets = (
-        Decimal("250000000")
-        + Decimal("410000000")
-        + Decimal("60000000")
-        + accepted_india_journal_profit_effect
-    )
+    post_acquisition_profit = monthly_h2_profit + accepted_india_journal_profit_effect
+    closing_net_assets = completion_net_assets_inr + post_acquisition_profit
+    nci_profit = post_acquisition_profit * nci_pct
+    nci_profit_gbp = nci_profit / gbp_inr_h2
     nci_closing = closing_net_assets * nci_pct
     nci_gbp = nci_closing / gbp_inr_closing
 
     checks.append(
         ValidationCheck(
             name="india_completion_net_assets",
-            passed=completion_net_assets_inr == Decimal("678000000"),
+            passed=(
+                completion_net_assets_inr
+                == evidence["share_capital_inr"]
+                + evidence["reserves_inr"]
+                + evidence["pre_acquisition_profit_inr"]
+            ),
             details=f"completion net assets {completion_net_assets_inr} INR",
             blocking=True,
         )
@@ -160,7 +214,7 @@ def calculate_india_acquisition(
     checks.append(
         ValidationCheck(
             name="india_goodwill_formula",
-            passed=goodwill == Decimal("147600000"),
+            passed=goodwill == consideration_inr - parent_share,
             details=f"goodwill {goodwill} INR",
             blocking=True,
         )
@@ -193,6 +247,9 @@ def calculate_india_acquisition(
         nci_completion_inr=nci_completion,
         goodwill_inr=goodwill,
         goodwill_gbp_closing=goodwill_gbp,
+        post_acquisition_profit_inr=post_acquisition_profit,
+        nci_profit_inr=nci_profit,
+        nci_profit_gbp=nci_profit_gbp,
         closing_net_assets_inr=closing_net_assets,
         nci_closing_inr=nci_closing,
         nci_gbp_closing=nci_gbp,

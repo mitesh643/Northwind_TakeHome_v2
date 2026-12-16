@@ -469,6 +469,8 @@ def _load_prior_year(data_dir: Path) -> tuple[PriorYearGroupAmount, ...]:
 def load_bundle(data_dir: Path) -> InputBundle:
     """Load all Phase 1 inputs without modifying or normalizing source files."""
     data_dir = data_dir.resolve()
+    from nwg_consolidation.acquisition import read_acquisition_evidence
+
     entities = _load_entities(data_dir)
     group_accounts = _load_group_accounts(data_dir)
     mappings = _load_mappings(data_dir, group_accounts)
@@ -484,4 +486,5 @@ def load_bundle(data_dir: Path) -> InputBundle:
         fx_rates=_load_fx_rates(data_dir),
         intercompany=_load_intercompany(data_dir),
         prior_year_group=_load_prior_year(data_dir),
+        acquisition_evidence=read_acquisition_evidence(data_dir),
     )

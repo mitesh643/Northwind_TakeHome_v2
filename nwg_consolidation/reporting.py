@@ -18,7 +18,29 @@ def _two(value: Decimal) -> Decimal:
 
 
 def _number(value: Decimal) -> float:
-    return float(_two(value))
+    value = _two(value)
+    if value == 0:
+        value = Decimal("0.00")
+    return float(value)
+
+
+def present_statement_amount(statement: str, code: str, amount: Decimal) -> Decimal:
+    if statement == "BS":
+        if code == "1510":
+            return -abs(amount)
+        if code in {
+            "2100", "2150", "2200", "2300", "2400", "2500",
+            "3100", "3200", "3300", "3400",
+        }:
+            if code in {"3100", "3200", "3300", "3400"}:
+                return abs(amount)
+            return abs(amount) if amount <= 0 else -abs(amount)
+        return amount
+    if statement == "PL":
+        if code in {"4100", "4200"}:
+            return abs(amount)
+        return amount
+    return amount
 
 
 def write_consolidated_tb(
@@ -82,7 +104,9 @@ def _aggregated_statement(
         {
             "account_code": code,
             "account_name": names[code],
-            "amount_gbp": _number(amount),
+            "amount_gbp": _number(
+                present_statement_amount(statement, code, amount)
+            ),
         }
         for code, amount in sorted(totals.items())
     ]
@@ -225,7 +249,20 @@ def write_control_figures(
     group_revenue = None
     if gbp_inr_h2 is not None and gbp_usd_avg is not None:
         india_h2_revenue = Decimal(0)
-        us_external_revenue = Decimal("18400000") / gbp_usd_avg
+        us_external_revenue_record = next(
+            (
+                record.balance
+                for record in phase1.adjusted_ledger
+                if record.entity_id == "US"
+                and record.account_code == "4100"
+            ),
+            None,
+        )
+        us_external_revenue = (
+            abs(us_external_revenue_record) / gbp_usd_avg
+            if us_external_revenue_record is not None
+            else None
+        )
         uk_sales = sum(
             (
                 record.balance
@@ -246,11 +283,12 @@ def write_control_figures(
             Decimal(0),
         ) / gbp_inr_h2
         india_h2_revenue = -india_h2_revenue
-        group_revenue = (
-            us_external_revenue
-            + uk_sales
-            + india_h2_revenue
-        )
+        if us_external_revenue is not None:
+            group_revenue = (
+                us_external_revenue
+                + uk_sales
+                + india_h2_revenue
+            )
 
     counts = {
         "post": sum(
@@ -267,18 +305,30 @@ def write_control_figures(
         ),
     }
 
-    profit_nci = None
-    if gbp_inr_h2 is not None:
-        profit_nci = (Decimal("42000000") * Decimal("0.20")) / gbp_inr_h2
+    profit_nci = phase2.acquisition.nci_profit_gbp
 
-    residual = next(
-        (
-            record.gbp_amount
-            for record in phase2.consolidated_records
-            if record.adjustment == "matched intercompany P&L exchange difference"
+    intercompany_control = {
+        "original_difference_gbp": _number(
+            phase2.intercompany.original_balance_difference_gbp
         ),
-        None,
-    )
+        "breakdown": {
+            "remeasurement_gbp": _number(
+                phase2.intercompany.remeasurement_gbp
+            ),
+            "transit_gbp": _number(
+                phase2.intercompany.transit_gbp
+            ),
+        },
+        "residual_after_resolution_gbp": _number(
+            phase2.intercompany.residual_after_resolution_gbp
+        ),
+        "matched_pnl_residual_gbp": _number(
+            phase2.intercompany.matched_pnl_residual_gbp
+        ),
+        "full_pnl_residual_gbp": _number(
+            phase2.intercompany.full_pnl_residual_gbp
+        ),
+    }
 
     figures = {
         "group_revenue": _number(group_revenue) if group_revenue is not None else None,
@@ -290,9 +340,13 @@ def write_control_figures(
         "translation_reserve_movement": None,
         "total_assets": None,
         "total_equity": None,
-        "intercompany_difference": _number(residual) if residual is not None else None,
+        "intercompany_difference": intercompany_control,
         "sgd_bank_gbp": None,
-        "journals": counts["post"],
+        "journals": {
+            "posted": counts["post"],
+            "rejected": counts["reject"],
+            "held": counts["hold"],
+        },
     }
     path = output_dir / "control_figures_XX.json"
     path.write_text(json.dumps(figures, indent=2) + "\n", encoding="utf-8")

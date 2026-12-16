@@ -58,10 +58,21 @@ def test_control_figure_keys_are_exact(tmp_path: Path) -> None:
     assert figures["nci_closing"] == 1325107.53
     assert figures["goodwill_closing"] == 1375815.07
     assert figures["group_revenue"] == 28301607.81
-    assert figures["intercompany_difference"] == 2124.83
+    assert figures["profit_nci"] == 60858.06
+    control = figures["intercompany_difference"]
+    assert control["original_difference_gbp"] == 20066.42
+    assert control["breakdown"]["remeasurement_gbp"] == 11957.88
+    assert control["breakdown"]["transit_gbp"] == 8108.54
+    assert control["residual_after_resolution_gbp"] == 0.0
+    assert control["matched_pnl_residual_gbp"] == 2124.83
+    assert control["full_pnl_residual_gbp"] == 1966.21
     assert figures["sgd_bank_gbp"] is None
     assert figures["group_profit"] is None
-    assert figures["journals"] == 14
+    assert figures["journals"] == {
+        "posted": 14,
+        "rejected": 2,
+        "held": 4,
+    }
 
 
 def test_agent_recommendations_cannot_authorize_posting(tmp_path: Path) -> None:
