@@ -1,0 +1,53 @@
+{
+  "currency": "GBP",
+  "period": "FY2024",
+  "lines": [
+    {
+      "account_code": "4100",
+      "account_name": "Revenue",
+      "amount_gbp": 30203422.23
+    },
+    {
+      "account_code": "5100",
+      "account_name": "Cost of sales",
+      "amount_gbp": 16329849.83
+    },
+    {
+      "account_code": "6100",
+      "account_name": "Staff costs",
+      "amount_gbp": 5674578.58
+    },
+    {
+      "account_code": "6200",
+      "account_name": "Rent and occupancy",
+      "amount_gbp": 854406.87
+    },
+    {
+      "account_code": "6400",
+      "account_name": "Depreciation",
+      "amount_gbp": 1093528.59
+    },
+    {
+      "account_code": "6500",
+      "account_name": "Other operating expenses",
+      "amount_gbp": 1831926.0
+    },
+    {
+      "account_code": "7100",
+      "account_name": "Finance costs",
+      "amount_gbp": 330266.92
+    },
+    {
+      "account_code": "7300",
+      "account_name": "Foreign exchange gains and losses",
+      "amount_gbp": 13924.1
+    },
+    {
+      "account_code": "8100",
+      "account_name": "Income tax expense",
+      "amount_gbp": 1105545.55
+    }
+  ],
+  "status": "partial",
+  "reason": "Final group profit depends on unresolved intercompany cutoff, SGD closing FX, journal holds and UK historical equity"
+}

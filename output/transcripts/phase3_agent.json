@@ -1,0 +1,132 @@
+{
+  "mode": "deterministic",
+  "provider": "none",
+  "model": null,
+  "recommendations": [
+    {
+      "subject": "b55072668690",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/map_uk.csv:12"
+      ]
+    },
+    {
+      "subject": "254b10359fae",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/subledger_controls.csv:4"
+      ]
+    },
+    {
+      "subject": "fea2a65ff291",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/subledger_controls.csv:5"
+      ]
+    },
+    {
+      "subject": "d86cbd59813c",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-006"
+      ]
+    },
+    {
+      "subject": "af71d8f950e0",
+      "disposition": "reject",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-006"
+      ]
+    },
+    {
+      "subject": "f595d2eed6a3",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-009"
+      ]
+    },
+    {
+      "subject": "0fb2cce84b33",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-014"
+      ]
+    },
+    {
+      "subject": "095cdfdc7782",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-016"
+      ]
+    },
+    {
+      "subject": "65c48169f3ec",
+      "disposition": "reject",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-017"
+      ]
+    },
+    {
+      "subject": "13806fdee9b6",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-019"
+      ]
+    },
+    {
+      "subject": "IC-INV-US-2291",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/intercompany.csv:6"
+      ]
+    },
+    {
+      "subject": "UK-SGD-CLOSING-RATE",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_uk.csv:3"
+      ]
+    },
+    {
+      "subject": "IC-PNL-FX-RESIDUAL",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/intercompany.csv:2"
+      ]
+    },
+    {
+      "subject": "INDIA-ACCEPTED-JOURNAL-NET-ASSETS",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json:1#JE-012"
+      ]
+    },
+    {
+      "subject": "UK-HISTORY-UNRESOLVED",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_us.csv:9"
+      ]
+    }
+  ],
+  "security": {
+    "source_text_treated_as_untrusted": true,
+    "financial_postings_authorized": false,
+    "source_files_modified": false
+  }
+}

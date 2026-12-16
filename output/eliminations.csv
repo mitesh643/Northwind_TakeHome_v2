@@ -1,0 +1,7 @@
+elimination,entity_id,account_code,account_name,local_currency,local_amount,gbp_amount,source_file,source_row
+matched intercompany balance elimination,GROUP,1250,Intercompany receivables,USD,-640000.00,-510774.14,data/intercompany.csv,2
+matched intercompany balance elimination,GROUP,2150,Intercompany payables,GBP,510774.1420590582601755786114,510774.14,data/intercompany.csv,2
+matched intercompany P&L elimination,GROUP,4200,Intercompany management fee income,USD,-640000.00,-500782.47,data/intercompany.csv,2
+matched intercompany P&L elimination,GROUP,6300,Intercompany management fees,GBP,-498816.2595051875498802873105,-498816.26,data/intercompany.csv,2
+acquisition accounting,IN,1700,Goodwill,INR,147600000.0,1375815.07,data/tb_in.csv,12
+acquisition accounting,IN,3400,Non-controlling interest,INR,142160000.000,1325107.53,data/tb_in.csv,12

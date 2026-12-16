@@ -1,0 +1,27 @@
+{
+  "group_revenue": 28301607.81,
+  "group_profit": null,
+  "profit_owners": null,
+  "profit_nci": 60858.06,
+  "nci_closing": 1325107.53,
+  "goodwill_closing": 1375815.07,
+  "translation_reserve_movement": null,
+  "total_assets": null,
+  "total_equity": null,
+  "intercompany_difference": {
+    "original_difference_gbp": 20066.42,
+    "breakdown": {
+      "remeasurement_gbp": 11957.88,
+      "transit_gbp": 8108.54
+    },
+    "residual_after_resolution_gbp": 0.0,
+    "matched_pnl_residual_gbp": 2124.83,
+    "full_pnl_residual_gbp": 1966.21
+  },
+  "sgd_bank_gbp": null,
+  "journals": {
+    "posted": 14,
+    "rejected": 2,
+    "held": 4
+  }
+}

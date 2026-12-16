@@ -1,0 +1,108 @@
+entity_id,local_account_code,local_account_name,group_account,account_name,statement,local_currency,local_amount,gbp_amount,rate,rate_type,source_file,source_row,adjustment
+US,1100,Cash and cash equivalents,1100,Cash and cash equivalents,BS,USD,4875000.00,3890662.41,1.2530,closing,data/tb_us.csv,2,
+US,1200,Trade receivables,1200,Trade receivables,BS,USD,3120000.00,2490023.94,1.2530,closing,data/tb_us.csv,3,
+US,1250,Intercompany receivable - Northwind UK,1250,Intercompany receivables,BS,USD,640000.00,510774.14,1.2530,closing,data/tb_us.csv,4,
+US,1300,Inventory,1300,Inventory,BS,USD,1450000.00,1157222.67,1.2530,closing,data/tb_us.csv,5,
+US,1400,Prepayments,1400,Prepayments,BS,USD,210000.00,167597.77,1.2530,closing,data/tb_us.csv,6,
+US,1500,"Property, plant & equipment - cost",1500,"Property, plant and equipment - cost",BS,USD,6800000.00,5426975.26,1.2530,closing,data/tb_us.csv,7,
+US,1510,"Property, plant & equipment - accumulated depreciation",1510,"Property, plant and equipment - accumulated depreciation",BS,USD,-2150000.00,-1715881.88,1.2530,closing,data/tb_us.csv,8,
+US,1600,Investment in Northwind UK Ltd,1600,Investments in subsidiaries,BS,USD,1270000.00,1013567.44,1.2530,closing,data/tb_us.csv,9,
+US,1610,Investment in Northwind India Pvt Ltd,1610,Investments in subsidiaries - India,BS,USD,8274373.43,6603649.98,1.2530,closing,data/tb_us.csv,10,
+US,2100,Trade payables,2100,Trade payables,BS,USD,-1665000.00,-1328810.85,1.2530,closing,data/tb_us.csv,11,
+US,2200,Accruals,2200,Accruals,BS,USD,-420000.00,-335195.53,1.2530,closing,data/tb_us.csv,12,
+US,2300,Deferred income,2300,Deferred income,BS,USD,-380000.00,-303272.15,1.2530,closing,data/tb_us.csv,13,
+US,2400,Income tax payable,2400,Income tax payable,BS,USD,-310000.00,-247406.23,1.2530,closing,data/tb_us.csv,14,
+US,2500,Bank loan,2500,Borrowings,BS,USD,-3500000.00,-2793296.09,1.2530,closing,data/tb_us.csv,15,
+US,3100,Share capital,3100,Share capital,BS,USD,-2000000.00,-1596169.19,1.2530,closing,data/tb_us.csv,16,
+US,3200,Retained earnings,3200,Retained earnings,BS,USD,-14069373.43,-11228550.22,1.2530,closing,data/tb_us.csv,17,
+US,4100,Revenue,4100,Revenue,PL,USD,-18400000.00,-14397496.09,1.2780,average,data/tb_us.csv,18,
+US,4200,Management fee income - intercompany,4200,Intercompany management fee income,PL,USD,-640000.00,-500782.47,1.2780,average,data/tb_us.csv,19,
+US,5100,Cost of sales,5100,Cost of sales,PL,USD,9850000.00,7707355.24,1.2780,average,data/tb_us.csv,20,
+US,6100,Staff costs,6100,Staff costs,PL,USD,3900000.00,3051643.19,1.2780,average,data/tb_us.csv,21,
+US,6200,Rent and occupancy,6200,Rent and occupancy,PL,USD,480000.00,375586.85,1.2780,average,data/tb_us.csv,22,
+US,6400,Depreciation,6400,Depreciation,PL,USD,610000.00,477308.29,1.2780,average,data/tb_us.csv,23,
+US,6500,Other operating expenses,6500,Other operating expenses,PL,USD,1120000.00,876369.33,1.2780,average,data/tb_us.csv,24,
+US,7100,Finance costs,7100,Finance costs,PL,USD,245000.00,191705.79,1.2780,average,data/tb_us.csv,25,
+US,8100,Income tax expense,8100,Income tax expense,PL,USD,690000.00,539906.10,1.2780,average,data/tb_us.csv,26,
+UK,1200,Bank - Barclays GBP,1100,Cash and cash equivalents,BS,GBP,1240000.00,1240000.00,1,local GBP,data/tb_uk.csv,2,
+UK,1210,Bank - DBS SGD,1100,Cash and cash equivalents,BS,GBP,23010.00,23010.00,1,local GBP,data/tb_uk.csv,3,
+UK,1100,Debtors control,1200,Trade receivables,BS,GBP,1985000.00,1985000.00,1,local GBP,data/tb_uk.csv,4,
+UK,1001,Stock,1300,Inventory,BS,GBP,640000.00,640000.00,1,local GBP,data/tb_uk.csv,5,
+UK,1103,Prepayments,1400,Prepayments,BS,GBP,95000.00,95000.00,1,local GBP,data/tb_uk.csv,6,
+UK,0030,Plant and machinery - cost,1500,"Property, plant and equipment - cost",BS,GBP,2900000.00,2900000.00,1,local GBP,data/tb_uk.csv,7,
+UK,0031,Plant and machinery - depreciation,1510,"Property, plant and equipment - accumulated depreciation",BS,GBP,-1060000.00,-1060000.00,1,local GBP,data/tb_uk.csv,8,
+UK,2100,Creditors control,2100,Trade payables,BS,GBP,-1210000.00,-1210000.00,1,local GBP,data/tb_uk.csv,9,
+UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-490707.72,-490707.72,1,local GBP,data/tb_uk.csv,10,
+UK,2109,Accruals,2200,Accruals,BS,GBP,-41500.00,-41500.00,1,local GBP,data/tb_uk.csv,11,
+UK,2310,Deferred income,2300,Deferred income,BS,GBP,-180000.00,-180000.00,1,local GBP,data/tb_uk.csv,12,
+UK,2202,Corporation tax,2400,Income tax payable,BS,GBP,-215000.00,-215000.00,1,local GBP,data/tb_uk.csv,13,
+UK,3000,Share capital,3100,Share capital,BS,GBP,-1000000.00,-1000000.00,1,local GBP,data/tb_uk.csv,14,
+UK,3200,Profit and loss reserve,3200,Retained earnings,BS,GBP,-1641510.00,-1641510.00,1,local GBP,data/tb_uk.csv,15,
+UK,4000,Sales,4100,Revenue,PL,GBP,-9850000.00,-9850000.00,1,local GBP,data/tb_uk.csv,16,
+UK,5000,Cost of sales,5100,Cost of sales,PL,GBP,5120000.00,5120000.00,1,local GBP,data/tb_uk.csv,17,
+UK,7000,Gross wages,6100,Staff costs,PL,GBP,812500.00,812500.00,1,local GBP,data/tb_uk.csv,18,
+UK,7000,Gross wages,6100,Staff costs,PL,GBP,812500.00,812500.00,1,local GBP,data/tb_uk.csv,19,
+UK,7100,Rent,6200,Rent and occupancy,PL,GBP,310000.00,310000.00,1,local GBP,data/tb_uk.csv,20,
+UK,8000,Depreciation,6400,Depreciation,PL,GBP,290000.00,290000.00,1,local GBP,data/tb_uk.csv,21,
+UK,8210,Management charges - Northwind Inc,6300,Intercompany management fees,PL,GBP,490707.72,490707.72,1,local GBP,data/tb_uk.csv,22,
+UK,7500,General overheads,6500,Other operating expenses,PL,GBP,640000.00,640000.00,1,local GBP,data/tb_uk.csv,23,
+UK,9500,Corporation tax charge,8100,Income tax expense,PL,GBP,330000.00,330000.00,1,local GBP,data/tb_uk.csv,24,
+IN,IN-BNK-01,HDFC Bank current account,1100,Cash and cash equivalents,BS,INR,285000000.00,2656553.49,107.281860,closing,data/tb_in.csv,2,
+IN,IN-AR,Sundry debtors,1200,Trade receivables,BS,INR,236000000.00,2199812.72,107.281860,closing,data/tb_in.csv,3,
+IN,IN-INV,Stock-in-trade,1300,Inventory,BS,INR,158000000.00,1472755.97,107.281860,closing,data/tb_in.csv,4,
+IN,IN-PPE,Plant and machinery,1500,"Property, plant and equipment - cost",BS,INR,520000000.00,4847044.97,107.281860,closing,data/tb_in.csv,5,
+IN,IN-ACD,Accumulated depreciation,1510,"Property, plant and equipment - accumulated depreciation",BS,INR,-141000000.00,-1314294.89,107.281860,closing,data/tb_in.csv,6,
+IN,IN-PRE,Prepaid expenses,1400,Prepayments,BS,INR,24000000.00,223709.77,107.281860,closing,data/tb_in.csv,7,
+IN,IN-AP,Sundry creditors,2100,Trade payables,BS,INR,-168000000.00,-1565968.38,107.281860,closing,data/tb_in.csv,8,
+IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-41000000.00,-382170.85,107.281860,closing,data/tb_in.csv,9,
+IN,IN-TAX,Income tax payable,2400,Income tax payable,BS,INR,-33000000.00,-307600.93,107.281860,closing,data/tb_in.csv,10,
+IN,IN-TL,Term loan - SBI,2500,Borrowings,BS,INR,-120000000.00,-1118548.84,107.281860,closing,data/tb_in.csv,11,
+IN,IN-SC,Equity share capital,3100,Share capital,BS,INR,-250000000.00,-2330310.08,107.281860,closing,data/tb_in.csv,12,
+IN,IN-RE,Reserves and surplus (opening 1 Apr 2024),3200,Retained earnings,BS,INR,-410000000.00,-3821708.53,107.281860,closing,data/tb_in.csv,13,
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-642000000.00,-5955926.15,107.791800,h2_average,data/tb_in.csv,14,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,371000000.00,3441820.25,107.791800,h2_average,data/tb_in.csv,15,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,98000000.00,909160.07,107.791800,h2_average,data/tb_in.csv,16,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,21000000.00,194820.01,107.791800,h2_average,data/tb_in.csv,17,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,27000000.00,250482.88,107.791800,h2_average,data/tb_in.csv,18,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,30000000.00,278314.31,107.791800,h2_average,data/tb_in.csv,19,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,9600000.00,89060.58,107.791800,h2_average,data/tb_in.csv,20,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,25400000.00,235639.45,107.791800,h2_average,data/tb_in.csv,21,
+US,6100,Staff costs,6100,Staff costs,PL,USD,85000.00,66510.17,1.2780,average,data/adjustments.json,1,JE-001
+US,2200,Accruals,2200,Accruals,BS,USD,-85000.00,-67837.19,1.2530,closing,data/adjustments.json,2,JE-001
+US,6400,Depreciation,6400,Depreciation,PL,USD,42000.00,32863.85,1.2780,average,data/adjustments.json,1,JE-002
+US,1510,"Property, plant and equipment - accumulated depreciation",1510,"Property, plant and equipment - accumulated depreciation",BS,USD,-42000.00,-33519.55,1.2530,closing,data/adjustments.json,2,JE-002
+US,6500,Other operating expenses,6500,Other operating expenses,PL,USD,18000.00,14084.51,1.2780,average,data/adjustments.json,1,JE-003
+US,1400,Prepayments,1400,Prepayments,BS,USD,-18000.00,-14365.52,1.2530,closing,data/adjustments.json,2,JE-003
+US,5100,Cost of sales,5100,Cost of sales,PL,USD,64500.00,50469.48,1.2780,average,data/adjustments.json,1,JE-004
+US,1300,Inventory,1300,Inventory,BS,USD,-64500.00,-51476.46,1.2530,closing,data/adjustments.json,2,JE-004
+US,7100,Finance costs,7100,Finance costs,PL,USD,31250.00,24452.27,1.2780,average,data/adjustments.json,1,JE-005
+US,2200,Accruals,2200,Accruals,BS,USD,-31250.00,-24940.14,1.2530,closing,data/adjustments.json,2,JE-005
+UK,7500,General overheads,6500,Other operating expenses,PL,GBP,6800.00,6800.00,1,local GBP,data/adjustments.json,1,JE-007
+UK,2109,Accruals,2200,Accruals,BS,GBP,-6800.00,-6800.00,1,local GBP,data/adjustments.json,2,JE-007
+UK,8000,Depreciation,6400,Depreciation,PL,GBP,22000.00,22000.00,1,local GBP,data/adjustments.json,1,JE-008
+UK,0031,Plant and machinery - depreciation,1510,"Property, plant and equipment - accumulated depreciation",BS,GBP,-22000.00,-22000.00,1,local GBP,data/adjustments.json,2,JE-008
+UK,1103,Prepayments,1400,Prepayments,BS,GBP,26000.00,26000.00,1,local GBP,data/adjustments.json,1,JE-010
+UK,7100,Rent,6200,Rent and occupancy,PL,GBP,-26000.00,-26000.00,1,local GBP,data/adjustments.json,2,JE-010
+UK,7500,General overheads,6500,Other operating expenses,PL,GBP,9400.00,9400.00,1,local GBP,data/adjustments.json,1,JE-011
+UK,1100,Debtors control,1200,Trade receivables,BS,GBP,-9400.00,-9400.00,1,local GBP,data/adjustments.json,2,JE-011
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,1850000.00,17162.72,107.791800,h2_average,data/adjustments.json,1,JE-012
+IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-1850000.00,-17244.29,107.281860,closing,data/adjustments.json,2,JE-012
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,2400000.00,22265.14,107.791800,h2_average,data/adjustments.json,1,JE-013
+IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-2400000.00,-22370.98,107.281860,closing,data/adjustments.json,2,JE-013
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,1100000.00,10204.86,107.791800,h2_average,data/adjustments.json,1,JE-015
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,-1100000.00,-10204.86,107.791800,h2_average,data/adjustments.json,2,JE-015
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,2700000.00,25048.29,107.791800,h2_average,data/adjustments.json,1,JE-018
+IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-2700000.00,-25167.35,107.281860,closing,data/adjustments.json,2,JE-018
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,2250000.00,20873.57,107.791800,h2_average,data/adjustments.json,1,JE-020
+IN,IN-ACD,Accumulated depreciation,1510,"Property, plant and equipment - accumulated depreciation",BS,INR,-2250000.00,-20972.79,107.281860,closing,data/adjustments.json,2,JE-020
+UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-11957.8825538707102952913009,-11957.88,1,closing remeasurement,data/tb_uk.csv,10,UK USD payable remeasurement
+UK,7300,UK USD payable remeasurement,7300,Foreign exchange gains and losses,PL,GBP,11957.8825538707102952913009,11957.88,1,closing remeasurement,data/tb_uk.csv,10,UK USD payable remeasurement
+UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-8108.539505187549880287310455,-8108.54,1,closing transit invoice,data/intercompany.csv,6,UK year-end intercompany transit
+UK,8210,Transit management charges,6300,Intercompany management fees,PL,GBP,8108.539505187549880287310455,8108.54,1,closing transit invoice,data/intercompany.csv,6,UK year-end intercompany transit
+GROUP,1250,Intercompany receivable elimination,1250,Intercompany receivables,BS,USD,-640000.00,-510774.14,1.2530,closing elimination,data/intercompany.csv,2,matched intercompany balance elimination
+GROUP,2150,Intercompany payable elimination,2150,Intercompany payables,BS,GBP,510774.1420590582601755786114,510774.14,1,remeasured elimination,data/intercompany.csv,2,matched intercompany balance elimination
+GROUP,4200,Intercompany income elimination,4200,Intercompany management fee income,PL,USD,-640000.00,-500782.47,1.2780,average elimination,data/intercompany.csv,2,matched intercompany P&L elimination
+GROUP,6300,Intercompany expense elimination,6300,Intercompany management fees,PL,GBP,-498816.2595051875498802873105,-498816.26,1,booked elimination,data/intercompany.csv,2,matched intercompany P&L elimination
+GROUP,7300,Matched intercompany P&L exchange difference,7300,Foreign exchange gains and losses,PL,GBP,1966.2131082709790711993875,1966.21,1,policy 7300 residual,data/intercompany.csv,2,matched intercompany P&L exchange difference
+IN,GOODWILL,India goodwill,1700,Goodwill,BS,INR,147600000.0,1375815.07,107.281860,closing,data/tb_in.csv,12,acquisition accounting
+IN,NCI,Non-controlling interest,3400,Non-controlling interest,BS,INR,142160000.000,1325107.53,107.281860,closing,data/tb_in.csv,12,acquisition accounting

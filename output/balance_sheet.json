@@ -1,0 +1,107 @@
+{
+  "currency": "GBP",
+  "as_of": "2024-12-31",
+  "assets": [
+    {
+      "account_code": "1100",
+      "account_name": "Cash and cash equivalents",
+      "amount_gbp": 7810225.9
+    },
+    {
+      "account_code": "1200",
+      "account_name": "Trade receivables",
+      "amount_gbp": 6665436.66
+    },
+    {
+      "account_code": "1250",
+      "account_name": "Intercompany receivables",
+      "amount_gbp": 0.0
+    },
+    {
+      "account_code": "1300",
+      "account_name": "Inventory",
+      "amount_gbp": 3218502.18
+    },
+    {
+      "account_code": "1400",
+      "account_name": "Prepayments",
+      "amount_gbp": 497942.01
+    },
+    {
+      "account_code": "1500",
+      "account_name": "Property, plant and equipment - cost",
+      "amount_gbp": 13174020.23
+    },
+    {
+      "account_code": "1510",
+      "account_name": "Property, plant and equipment - accumulated depreciation",
+      "amount_gbp": -4166669.11
+    },
+    {
+      "account_code": "1600",
+      "account_name": "Investments in subsidiaries",
+      "amount_gbp": 1013567.44
+    },
+    {
+      "account_code": "1610",
+      "account_name": "Investments in subsidiaries - India",
+      "amount_gbp": 6603649.98
+    },
+    {
+      "account_code": "1700",
+      "account_name": "Goodwill",
+      "amount_gbp": 1375815.07
+    }
+  ],
+  "liabilities": [
+    {
+      "account_code": "2100",
+      "account_name": "Trade payables",
+      "amount_gbp": 4104779.23
+    },
+    {
+      "account_code": "2150",
+      "account_name": "Intercompany payables",
+      "amount_gbp": 0.0
+    },
+    {
+      "account_code": "2200",
+      "account_name": "Accruals",
+      "amount_gbp": 923226.34
+    },
+    {
+      "account_code": "2300",
+      "account_name": "Deferred income",
+      "amount_gbp": 483272.15
+    },
+    {
+      "account_code": "2400",
+      "account_name": "Income tax payable",
+      "amount_gbp": 770007.16
+    },
+    {
+      "account_code": "2500",
+      "account_name": "Borrowings",
+      "amount_gbp": 3911844.93
+    }
+  ],
+  "equity": [
+    {
+      "account_code": "3100",
+      "account_name": "Share capital",
+      "amount_gbp": 4926479.28
+    },
+    {
+      "account_code": "3200",
+      "account_name": "Retained earnings",
+      "amount_gbp": 16691768.76
+    },
+    {
+      "account_code": "3400",
+      "account_name": "Non-controlling interest",
+      "amount_gbp": 1325107.53
+    }
+  ],
+  "status": "partial",
+  "reason": "UK historical equity/elimination and total equity movements remain indeterminate"
+}
