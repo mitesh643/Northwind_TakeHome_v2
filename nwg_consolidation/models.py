@@ -223,3 +223,11 @@ class Phase2Result:
     acquisition: AcquisitionResult
     issues: tuple[Issue, ...]
     checks: tuple[ValidationCheck, ...]
+
+
+@dataclass(frozen=True)
+class AgentRecommendation:
+    subject: str
+    disposition: str
+    rationale: str
+    evidence_refs: tuple[str, ...]

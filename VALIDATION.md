@@ -65,6 +65,23 @@ correction; original data was never changed.
   intercompany eliminations and SGD missing-closing-rate issue.
 - The Phase 2 run leaves UK historical investment elimination indeterminate.
 
+## Phase 3 validation
+
+- `python -m pytest` — **25 passed** after the live/offline agent integration.
+- `python -m compileall -q nwg_consolidation tests` — succeeded.
+- `python -m nwg_consolidation.pipeline --phase phase3 --data data --output output`
+  — exit code 0; wrote all seven mandatory output files.
+- The control file uses exactly the 12 appendix keys and marks indeterminate
+  figures as `null`. The deterministic fallback agent supplied 15
+  non-authorizing recommendations; no live LLM is required.
+- A sign-convention review found that the initial `group_revenue` reporter used
+  negative UK/India credit balances directly. It was corrected to positive
+  revenue presentation and independently retested.
+- The live agent is disabled by default. It requires `--live-llm` and an API
+  key, sends only issue evidence, validates JSON against the subject issue,
+  permits only hold/reject/review, retries malformed JSON once, and falls back
+  to deterministic recommendations. Transcript output contains no API key.
+
 ## Phase 1 journal correction
 
 A review after the first Phase 1 run found that eight balanced, in-period,

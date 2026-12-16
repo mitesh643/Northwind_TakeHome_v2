@@ -20,3 +20,29 @@ python -m nwg_consolidation.pipeline --data data
 
 The Phase 1 pipeline validates and maps entity ledgers and reports journal
 dispositions. It does not produce the final consolidated reporting outputs.
+
+## Phase 3 end-to-end run
+
+```powershell
+python -m pytest
+python -m nwg_consolidation.pipeline --phase phase3 --data data --output output
+```
+
+This writes `consolidated_tb.csv`, `balance_sheet.json`,
+`profit_and_loss.json`, `changes_in_equity.json`, `eliminations.csv`,
+`issues.json`, and `control_figures_XX.json` under `output/`. Replace `XX`
+with the submitter initials if this implementation is used as the submission.
+
+Live LLM review is optional and off by default:
+
+```powershell
+$env:NWG_LLM_API_KEY = "..."
+$env:NWG_LLM_MODEL = "gpt-4o-mini"
+python -m nwg_consolidation.pipeline --phase phase3 --live-llm --data data --output output
+Remove-Item Env:NWG_LLM_API_KEY
+```
+
+The live adapter sends only issue IDs, classifications, amounts/currency,
+source references and issue messages. It cannot post journals or modify
+financial source files. Missing credentials or invalid live responses fall back
+to deterministic recommendations; malformed live JSON is retried once.
