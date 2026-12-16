@@ -52,6 +52,27 @@ JE-014/JE-019 duplicate pair is held in full. Dispositions are computed from
 journal contents and validation rules; journal IDs are not used to select a
 disposition.
 
+## Phase 2 accounting conventions
+
+- Entity balance-sheet accounts use closing rates. US and India P&L accounts use
+  their applicable average and H2-average rates; the UK remains GBP-functional.
+- GBP/INR rates are derived by multiplying the GBP/USD and USD/INR rates of the
+  same type. No average or closing substitute is used for a missing rate.
+- The $629,840 matched UK USD payable is remeasured at the GBP/USD closing rate;
+  the resulting FX difference is recorded in group account 7300.
+- The GBP/SGD closing rate is absent, so the SGD cash balance is preserved at
+  its source book value and is not retranslated.
+- The $10,160 US-only invoice is reported as unresolved; it is not assumed to be
+  UK in transit or posted by a balancing plug.
+- Matched intercompany balance and P&L records are eliminated. The matched P&L
+  exchange residual is recorded in account 7300; the unmatched invoice remains
+  unresolved.
+- India goodwill and closing NCI are recorded only from the acquisition note and
+  supported closing net assets. India adjusted closing net assets include the
+  accepted India Phase 1 journal profit effects.
+- UK historical acquisition, investment elimination and goodwill remain isolated
+  and indeterminate until acquisition evidence is supplied. No UK plug is added.
+
 ## Current environment
 
 The supplied workspace was not a Git checkout and the `git` command was not

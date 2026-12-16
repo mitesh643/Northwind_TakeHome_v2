@@ -10,12 +10,15 @@ from typing import Any
 from nwg_consolidation.models import (
     AccountMapping,
     Entity,
+    FxRate,
     GroupAccount,
+    IntercompanyRecord,
     InputBundle,
     Journal,
     JournalLine,
     LedgerRecord,
     MonthlyAmount,
+    PriorYearGroupAmount,
     SourceRef,
     SubledgerControl,
 )
@@ -59,6 +62,32 @@ _CSV_SCHEMAS = {
     "tb_in.csv": ("ledger_code", "ledger_name", "period", "amount", "dr_cr"),
     "in_pl_monthly.csv": ("ledger_code", "ledger_name", "month", "amount", "dr_cr"),
     "subledger_controls.csv": ("entity_id", "ledger", "currency", "control_total", "as_of"),
+    "fx_rates.csv": (
+        "base_currency",
+        "quote_currency",
+        "rate_type",
+        "rate",
+        "as_of",
+        "convention",
+    ),
+    "intercompany.csv": (
+        "reporting_entity",
+        "counterparty",
+        "doc_ref",
+        "doc_date",
+        "doc_currency",
+        "doc_amount",
+        "booked_currency",
+        "booked_amount",
+        "description",
+    ),
+    "prior_year_group.csv": (
+        "group_account",
+        "account_name",
+        "amount_gbp",
+        "as_of",
+        "note",
+    ),
 }
 
 
@@ -362,6 +391,81 @@ def _load_journals(data_dir: Path) -> tuple[Journal, ...]:
     return tuple(journals)
 
 
+def _load_fx_rates(data_dir: Path) -> tuple[FxRate, ...]:
+    rates: list[FxRate] = []
+    for row_number, row in _csv_rows(data_dir, "fx_rates.csv"):
+        source = SourceRef("data/fx_rates.csv", row=row_number)
+        rates.append(
+            FxRate(
+                base_currency=row["base_currency"],
+                quote_currency=row["quote_currency"],
+                rate_type=row["rate_type"],
+                rate=_decimal(row["rate"], field="rate", source=source),
+                as_of=row["as_of"],
+                convention=row["convention"],
+                source=source,
+            )
+        )
+    return tuple(rates)
+
+
+def _load_intercompany(data_dir: Path) -> tuple[IntercompanyRecord, ...]:
+    records: list[IntercompanyRecord] = []
+    seen: set[tuple[str, str]] = set()
+    for row_number, row in _csv_rows(data_dir, "intercompany.csv"):
+        source = SourceRef("data/intercompany.csv", row=row_number)
+        key = (row["reporting_entity"], row["doc_ref"])
+        if key in seen:
+            raise InputDataError(
+                f"duplicate intercompany key {key} in data/intercompany.csv"
+            )
+        seen.add(key)
+        records.append(
+            IntercompanyRecord(
+                reporting_entity=row["reporting_entity"],
+                counterparty=row["counterparty"],
+                doc_ref=row["doc_ref"],
+                doc_date=date.fromisoformat(row["doc_date"]),
+                doc_currency=row["doc_currency"],
+                doc_amount=_decimal(
+                    row["doc_amount"], field="doc_amount", source=source
+                ),
+                booked_currency=row["booked_currency"],
+                booked_amount=_decimal(
+                    row["booked_amount"], field="booked_amount", source=source
+                ),
+                description=row["description"],
+                source=source,
+            )
+        )
+    return tuple(records)
+
+
+def _load_prior_year(data_dir: Path) -> tuple[PriorYearGroupAmount, ...]:
+    records: list[PriorYearGroupAmount] = []
+    seen_accounts: set[str] = set()
+    for row_number, row in _csv_rows(data_dir, "prior_year_group.csv"):
+        source = SourceRef("data/prior_year_group.csv", row=row_number)
+        if row["group_account"] in seen_accounts:
+            raise InputDataError(
+                f"duplicate prior-year group account {row['group_account']}"
+            )
+        seen_accounts.add(row["group_account"])
+        records.append(
+            PriorYearGroupAmount(
+                group_account=row["group_account"],
+                account_name=row["account_name"],
+                amount_gbp=_decimal(
+                    row["amount_gbp"], field="amount_gbp", source=source
+                ),
+                as_of=date.fromisoformat(row["as_of"]),
+                note=row["note"],
+                source=source,
+            )
+        )
+    return tuple(records)
+
+
 def load_bundle(data_dir: Path) -> InputBundle:
     """Load all Phase 1 inputs without modifying or normalizing source files."""
     data_dir = data_dir.resolve()
@@ -377,4 +481,7 @@ def load_bundle(data_dir: Path) -> InputBundle:
         monthly_amounts=_load_monthly(data_dir),
         subledger_controls=_load_controls(data_dir),
         journals=_load_journals(data_dir),
+        fx_rates=_load_fx_rates(data_dir),
+        intercompany=_load_intercompany(data_dir),
+        prior_year_group=_load_prior_year(data_dir),
     )

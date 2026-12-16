@@ -50,6 +50,21 @@ narrowed to India P&L accounts, then the complete suite and CLI were rerun
 successfully. The first run's failure was a test-code defect, not an input
 correction; original data was never changed.
 
+## Phase 2 validation
+
+- `python -m pytest` — **17 passed** after the Phase 2 implementation.
+- `python -m compileall -q nwg_consolidation tests` — succeeded.
+- `python -m nwg_consolidation.pipeline --phase phase2 --data data` — exit
+  code 0; produced 104 consolidated ledger records.
+- Verified GBP/INR derived closing, H2 average and spot cross-rates.
+- Verified India consideration ties to US account 1610 at the reported two-decimal
+  amount and calculated goodwill of INR 147.6m.
+- Verified supported India journals reduce closing net assets to INR 710.8m and
+  produce provisional closing NCI of INR 142.16m.
+- Verified the UK USD payable remeasurement, unmatched US invoice, matched
+  intercompany eliminations and SGD missing-closing-rate issue.
+- The Phase 2 run leaves UK historical investment elimination indeterminate.
+
 ## Phase 1 journal correction
 
 A review after the first Phase 1 run found that eight balanced, in-period,

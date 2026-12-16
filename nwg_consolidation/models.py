@@ -135,6 +135,9 @@ class InputBundle:
     monthly_amounts: tuple[MonthlyAmount, ...]
     subledger_controls: tuple[SubledgerControl, ...]
     journals: tuple[Journal, ...]
+    fx_rates: tuple[FxRate, ...] = ()
+    intercompany: tuple[IntercompanyRecord, ...] = ()
+    prior_year_group: tuple[PriorYearGroupAmount, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -143,5 +146,80 @@ class Phase1Result:
     raw_ledger: tuple[LedgerRecord, ...]
     adjusted_ledger: tuple[LedgerRecord, ...]
     journal_decisions: tuple[JournalDecision, ...]
+    issues: tuple[Issue, ...]
+    checks: tuple[ValidationCheck, ...]
+
+
+@dataclass(frozen=True)
+class FxRate:
+    base_currency: str
+    quote_currency: str
+    rate_type: str
+    rate: Decimal
+    as_of: str
+    convention: str
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class IntercompanyRecord:
+    reporting_entity: str
+    counterparty: str
+    doc_ref: str
+    doc_date: date
+    doc_currency: str
+    doc_amount: Decimal
+    booked_currency: str
+    booked_amount: Decimal
+    description: str
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class PriorYearGroupAmount:
+    group_account: str
+    account_name: str
+    amount_gbp: Decimal
+    as_of: date
+    note: str
+    source: SourceRef
+
+
+@dataclass(frozen=True)
+class ConsolidatedRecord:
+    entity_id: str
+    local_account_code: str
+    local_account_name: str
+    group_account: str
+    account_name: str
+    statement: str
+    local_currency: str
+    local_amount: Decimal
+    gbp_amount: Decimal
+    rate: Decimal | None
+    rate_type: str
+    source: SourceRef
+    adjustment: str | None = None
+
+
+@dataclass(frozen=True)
+class AcquisitionResult:
+    consideration_inr: Decimal
+    consideration_usd: Decimal
+    consideration_gbp_spot: Decimal
+    net_assets_completion_inr: Decimal
+    parent_share_completion_inr: Decimal
+    nci_completion_inr: Decimal
+    goodwill_inr: Decimal
+    goodwill_gbp_closing: Decimal
+    closing_net_assets_inr: Decimal
+    nci_closing_inr: Decimal
+    nci_gbp_closing: Decimal
+
+
+@dataclass(frozen=True)
+class Phase2Result:
+    consolidated_records: tuple[ConsolidatedRecord, ...]
+    acquisition: AcquisitionResult
     issues: tuple[Issue, ...]
     checks: tuple[ValidationCheck, ...]
