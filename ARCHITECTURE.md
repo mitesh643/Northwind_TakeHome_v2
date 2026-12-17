@@ -35,6 +35,10 @@ Closing India net assets use completion net assets plus monthly H2 profit and
 accepted India P&L journal effects. NCI profit and closing NCI are separate
 calculations.
 
+Consolidated India P&L is built from July-December monthly records and accepted
+in-period P&L journals, translated at the H2 average rate. Intercompany income
+eliminations reverse the translated US balance so the group account nets to zero.
+
 Intercompany records are reconciled from `intercompany.csv` and entity TB
 balances. Matched and unmatched invoice populations determine balanced
 remeasurement and transit adjustments. Balance reconciliation residual and P&L

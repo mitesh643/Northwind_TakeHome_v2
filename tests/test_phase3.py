@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 import nwg_consolidation.agent as agent_module
@@ -103,6 +104,35 @@ def test_outputs_use_same_phase2_ledger(tmp_path: Path) -> None:
     assert "GOODWILL" in consolidated_tb
     assert "1375815.07" in consolidated_tb
     assert "IC-INV-US-2291" in {issue["issue_id"] for issue in issues}
+
+
+def test_profit_and_loss_accounts_reconcile_to_consolidated_ledger(
+    tmp_path: Path,
+) -> None:
+    result = run_phase3(DATA, tmp_path)
+    statement = json.loads(
+        (tmp_path / "profit_and_loss.json").read_text(encoding="utf-8")
+    )
+    records = result["phase2"].consolidated_records
+
+    for line in statement["lines"]:
+        account_code = line["account_code"]
+        ledger_balance = sum(
+            (
+                record.gbp_amount
+                for record in records
+                if record.statement == "PL"
+                and record.group_account == account_code
+            ),
+            Decimal(0),
+        )
+        if account_code == "4100":
+            ledger_balance = abs(ledger_balance)
+        expected = ledger_balance.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP,
+        )
+        assert Decimal(str(line["amount_gbp"])) == expected
 
 
 def test_live_llm_is_disabled_by_default_and_offline_fallback(tmp_path: Path) -> None:

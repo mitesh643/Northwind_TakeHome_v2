@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from nwg_consolidation.acquisition import calculate_india_acquisition
@@ -24,6 +25,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         if group_code is None:
             continue
         account = bundle.group_accounts[group_code]
+        if record.entity_id == "IN" and account.statement == "PL":
+            continue
         if account.statement == "PL":
             rate_type = "average" if record.entity_id == "US" else "h2_average"
             if record.entity_id == "UK":
@@ -102,6 +105,113 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 gbp_amount=gbp_amount,
                 rate=rate,
                 rate_type=rate_type,
+                source=record.source,
+                adjustment=record.journal_id,
+            )
+        )
+
+    h2_start = date(2024, 7, 1)
+    h2_end = date(2024, 12, 31)
+    india_h2_journal_ids = {
+        journal.journal_id
+        for journal in bundle.journals
+        if journal.entity_id == "IN"
+        and h2_start <= journal.journal_date <= h2_end
+    }
+    for monthly in bundle.monthly_amounts:
+        if not "2024-07" <= monthly.month <= "2024-12":
+            continue
+        mapping = bundle.mappings["IN"][monthly.ledger_code]
+        account = bundle.group_accounts[mapping.group_code]
+        if account.statement != "PL":
+            raise ValueError(
+                f"India monthly account {monthly.ledger_code} is not a P&L account"
+            )
+        translated = translate_local_to_gbp(
+            bundle,
+            "INR",
+            monthly.balance,
+            "h2_average",
+        )
+        if translated is None:
+            issues.append(
+                Issue(
+                    issue_id=f"MISSING-RATE-IN-{monthly.ledger_code}",
+                    classification="missing_evidence",
+                    message=(
+                        "no supported H2 average cross-rate for India "
+                        f"account {monthly.ledger_code}"
+                    ),
+                    source=monthly.source,
+                    amount=monthly.balance,
+                    currency="INR",
+                )
+            )
+            continue
+        gbp_amount, rate = translated
+        records.append(
+            ConsolidatedRecord(
+                entity_id="IN",
+                local_account_code=monthly.ledger_code,
+                local_account_name=mapping.local_name,
+                group_account=mapping.group_code,
+                account_name=account.account_name,
+                statement=account.statement,
+                local_currency="INR",
+                local_amount=monthly.balance,
+                gbp_amount=gbp_amount,
+                rate=rate,
+                rate_type="h2_average",
+                source=monthly.source,
+            )
+        )
+
+    for record in phase1_adjusted_ledger:
+        if (
+            record.entity_id != "IN"
+            or record.journal_id is None
+            or record.group_code is None
+            or record.journal_id not in india_h2_journal_ids
+        ):
+            continue
+        account = bundle.group_accounts[record.group_code]
+        if account.statement != "PL":
+            continue
+        translated = translate_local_to_gbp(
+            bundle,
+            record.currency,
+            record.balance,
+            "h2_average",
+        )
+        if translated is None:
+            issues.append(
+                Issue(
+                    issue_id=f"MISSING-RATE-IN-{record.account_code}",
+                    classification="missing_evidence",
+                    message=(
+                        "no supported H2 average cross-rate for India "
+                        f"account {record.account_code}"
+                    ),
+                    source=record.source,
+                    amount=record.balance,
+                    currency=record.currency,
+                )
+            )
+            continue
+        gbp_amount, rate = translated
+        records.append(
+            ConsolidatedRecord(
+                entity_id=record.entity_id,
+                local_account_code=record.account_code,
+                local_account_name=record.account_name,
+                group_account=record.group_code,
+                account_name=account.account_name,
+                statement=account.statement,
+                local_currency=record.currency,
+                local_amount=record.balance,
+                gbp_amount=gbp_amount,
+                rate=rate,
+                rate_type="h2_average journal",
                 source=record.source,
                 adjustment=record.journal_id,
             )
@@ -342,8 +452,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany management fee income",
                 statement="PL",
                 local_currency="USD",
-                local_amount=-intercompany.us_invoice_total_usd,
-                gbp_amount=-us_fee_gbp,
+                local_amount=intercompany.us_invoice_total_usd,
+                gbp_amount=us_fee_gbp,
                 rate=average_gbp_usd,
                 rate_type="average elimination",
                 source=source,

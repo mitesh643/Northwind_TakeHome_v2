@@ -59,14 +59,6 @@ IN,IN-TAX,Income tax payable,2400,Income tax payable,BS,INR,-33000000.00,-307600
 IN,IN-TL,Term loan - SBI,2500,Borrowings,BS,INR,-120000000.00,-1118548.84,107.281860,closing,data/tb_in.csv,11,
 IN,IN-SC,Equity share capital,3100,Share capital,BS,INR,-250000000.00,-2330310.08,107.281860,closing,data/tb_in.csv,12,
 IN,IN-RE,Reserves and surplus (opening 1 Apr 2024),3200,Retained earnings,BS,INR,-410000000.00,-3821708.53,107.281860,closing,data/tb_in.csv,13,
-IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-642000000.00,-5955926.15,107.791800,h2_average,data/tb_in.csv,14,
-IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,371000000.00,3441820.25,107.791800,h2_average,data/tb_in.csv,15,
-IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,98000000.00,909160.07,107.791800,h2_average,data/tb_in.csv,16,
-IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,21000000.00,194820.01,107.791800,h2_average,data/tb_in.csv,17,
-IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,27000000.00,250482.88,107.791800,h2_average,data/tb_in.csv,18,
-IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,30000000.00,278314.31,107.791800,h2_average,data/tb_in.csv,19,
-IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,9600000.00,89060.58,107.791800,h2_average,data/tb_in.csv,20,
-IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,25400000.00,235639.45,107.791800,h2_average,data/tb_in.csv,21,
 US,6100,Staff costs,6100,Staff costs,PL,USD,85000.00,66510.17,1.2780,average,data/adjustments.json,1,JE-001
 US,2200,Accruals,2200,Accruals,BS,USD,-85000.00,-67837.19,1.2530,closing,data/adjustments.json,2,JE-001
 US,6400,Depreciation,6400,Depreciation,PL,USD,42000.00,32863.85,1.2780,average,data/adjustments.json,1,JE-002
@@ -85,23 +77,71 @@ UK,1103,Prepayments,1400,Prepayments,BS,GBP,26000.00,26000.00,1,local GBP,data/a
 UK,7100,Rent,6200,Rent and occupancy,PL,GBP,-26000.00,-26000.00,1,local GBP,data/adjustments.json,2,JE-010
 UK,7500,General overheads,6500,Other operating expenses,PL,GBP,9400.00,9400.00,1,local GBP,data/adjustments.json,1,JE-011
 UK,1100,Debtors control,1200,Trade receivables,BS,GBP,-9400.00,-9400.00,1,local GBP,data/adjustments.json,2,JE-011
-IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,1850000.00,17162.72,107.791800,h2_average,data/adjustments.json,1,JE-012
 IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-1850000.00,-17244.29,107.281860,closing,data/adjustments.json,2,JE-012
-IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,2400000.00,22265.14,107.791800,h2_average,data/adjustments.json,1,JE-013
 IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-2400000.00,-22370.98,107.281860,closing,data/adjustments.json,2,JE-013
-IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,1100000.00,10204.86,107.791800,h2_average,data/adjustments.json,1,JE-015
-IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,-1100000.00,-10204.86,107.791800,h2_average,data/adjustments.json,2,JE-015
-IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,2700000.00,25048.29,107.791800,h2_average,data/adjustments.json,1,JE-018
 IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-2700000.00,-25167.35,107.281860,closing,data/adjustments.json,2,JE-018
-IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,2250000.00,20873.57,107.791800,h2_average,data/adjustments.json,1,JE-020
 IN,IN-ACD,Accumulated depreciation,1510,"Property, plant and equipment - accumulated depreciation",BS,INR,-2250000.00,-20972.79,107.281860,closing,data/adjustments.json,2,JE-020
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-65550000.00,-608116.76,107.791800,h2_average,data/in_pl_monthly.csv,5,
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-69920000.00,-648657.88,107.791800,h2_average,data/in_pl_monthly.csv,6,
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-74290000.00,-689198.99,107.791800,h2_average,data/in_pl_monthly.csv,7,
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-74290000.00,-689198.99,107.791800,h2_average,data/in_pl_monthly.csv,8,
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-74290000.00,-689198.99,107.791800,h2_average,data/in_pl_monthly.csv,9,
+IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-78660000.00,-729740.11,107.791800,h2_average,data/in_pl_monthly.csv,10,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,37650000.00,349284.45,107.791800,h2_average,data/in_pl_monthly.csv,14,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,40160000.00,372570.08,107.791800,h2_average,data/in_pl_monthly.csv,15,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,42670000.00,395855.71,107.791800,h2_average,data/in_pl_monthly.csv,16,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,42670000.00,395855.71,107.791800,h2_average,data/in_pl_monthly.csv,17,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,42670000.00,395855.71,107.791800,h2_average,data/in_pl_monthly.csv,18,
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,45180000.00,419141.34,107.791800,h2_average,data/in_pl_monthly.csv,19,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,9900000.00,91843.72,107.791800,h2_average,data/in_pl_monthly.csv,23,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,10560000.00,97966.64,107.791800,h2_average,data/in_pl_monthly.csv,24,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,11220000.00,104089.55,107.791800,h2_average,data/in_pl_monthly.csv,25,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,11220000.00,104089.55,107.791800,h2_average,data/in_pl_monthly.csv,26,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,11220000.00,104089.55,107.791800,h2_average,data/in_pl_monthly.csv,27,
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,11880000.00,110212.47,107.791800,h2_average,data/in_pl_monthly.csv,28,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,2100000.00,19482.00,107.791800,h2_average,data/in_pl_monthly.csv,32,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,2240000.00,20780.80,107.791800,h2_average,data/in_pl_monthly.csv,33,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,2380000.00,22079.60,107.791800,h2_average,data/in_pl_monthly.csv,34,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,2380000.00,22079.60,107.791800,h2_average,data/in_pl_monthly.csv,35,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,2380000.00,22079.60,107.791800,h2_average,data/in_pl_monthly.csv,36,
+IN,IN-RENT,Rent,6200,Rent and occupancy,PL,INR,2520000.00,23378.40,107.791800,h2_average,data/in_pl_monthly.csv,37,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,2700000.00,25048.29,107.791800,h2_average,data/in_pl_monthly.csv,41,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,2880000.00,26718.17,107.791800,h2_average,data/in_pl_monthly.csv,42,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,3060000.00,28388.06,107.791800,h2_average,data/in_pl_monthly.csv,43,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,3060000.00,28388.06,107.791800,h2_average,data/in_pl_monthly.csv,44,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,3060000.00,28388.06,107.791800,h2_average,data/in_pl_monthly.csv,45,
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,3240000.00,30057.95,107.791800,h2_average,data/in_pl_monthly.csv,46,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,3000000.00,27831.43,107.791800,h2_average,data/in_pl_monthly.csv,50,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,3200000.00,29686.86,107.791800,h2_average,data/in_pl_monthly.csv,51,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,3400000.00,31542.29,107.791800,h2_average,data/in_pl_monthly.csv,52,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,3400000.00,31542.29,107.791800,h2_average,data/in_pl_monthly.csv,53,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,3400000.00,31542.29,107.791800,h2_average,data/in_pl_monthly.csv,54,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,3600000.00,33397.72,107.791800,h2_average,data/in_pl_monthly.csv,55,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,960000.00,8906.06,107.791800,h2_average,data/in_pl_monthly.csv,59,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,1024000.00,9499.79,107.791800,h2_average,data/in_pl_monthly.csv,60,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,1088000.00,10093.53,107.791800,h2_average,data/in_pl_monthly.csv,61,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,1088000.00,10093.53,107.791800,h2_average,data/in_pl_monthly.csv,62,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,1088000.00,10093.53,107.791800,h2_average,data/in_pl_monthly.csv,63,
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,1152000.00,10687.27,107.791800,h2_average,data/in_pl_monthly.csv,64,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,2940000.00,27274.80,107.791800,h2_average,data/in_pl_monthly.csv,68,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,3136000.00,29093.12,107.791800,h2_average,data/in_pl_monthly.csv,69,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,3332000.00,30911.44,107.791800,h2_average,data/in_pl_monthly.csv,70,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,3332000.00,30911.44,107.791800,h2_average,data/in_pl_monthly.csv,71,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,3332000.00,30911.44,107.791800,h2_average,data/in_pl_monthly.csv,72,
+IN,IN-TXE,Tax expense,8100,Income tax expense,PL,INR,3528000.00,32729.76,107.791800,h2_average,data/in_pl_monthly.csv,73,
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,1850000.00,17162.72,107.791800,h2_average journal,data/adjustments.json,1,JE-012
+IN,IN-EMP,Employee benefit expense,6100,Staff costs,PL,INR,2400000.00,22265.14,107.791800,h2_average journal,data/adjustments.json,1,JE-013
+IN,IN-COGS,Purchases and direct costs,5100,Cost of sales,PL,INR,1100000.00,10204.86,107.791800,h2_average journal,data/adjustments.json,1,JE-015
+IN,IN-OTH,Other expenses,6500,Other operating expenses,PL,INR,-1100000.00,-10204.86,107.791800,h2_average journal,data/adjustments.json,2,JE-015
+IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,2700000.00,25048.29,107.791800,h2_average journal,data/adjustments.json,1,JE-018
+IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,2250000.00,20873.57,107.791800,h2_average journal,data/adjustments.json,1,JE-020
 UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-11957.8825538707102952913009,-11957.88,1,closing remeasurement,data/tb_uk.csv,10,UK USD payable remeasurement
 UK,7300,UK USD payable remeasurement,7300,Foreign exchange gains and losses,PL,GBP,11957.8825538707102952913009,11957.88,1,closing remeasurement,data/tb_uk.csv,10,UK USD payable remeasurement
 UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-8108.539505187549880287310455,-8108.54,1,closing transit invoice,data/intercompany.csv,6,UK year-end intercompany transit
 UK,8210,Transit management charges,6300,Intercompany management fees,PL,GBP,8108.539505187549880287310455,8108.54,1,closing transit invoice,data/intercompany.csv,6,UK year-end intercompany transit
 GROUP,1250,Intercompany receivable elimination,1250,Intercompany receivables,BS,USD,-640000.00,-510774.14,1.2530,closing elimination,data/intercompany.csv,2,matched intercompany balance elimination
 GROUP,2150,Intercompany payable elimination,2150,Intercompany payables,BS,GBP,510774.1420590582601755786114,510774.14,1,remeasured elimination,data/intercompany.csv,2,matched intercompany balance elimination
-GROUP,4200,Intercompany income elimination,4200,Intercompany management fee income,PL,USD,-640000.00,-500782.47,1.2780,average elimination,data/intercompany.csv,2,matched intercompany P&L elimination
+GROUP,4200,Intercompany income elimination,4200,Intercompany management fee income,PL,USD,640000.00,500782.47,1.2780,average elimination,data/intercompany.csv,2,matched intercompany P&L elimination
 GROUP,6300,Intercompany expense elimination,6300,Intercompany management fees,PL,GBP,-498816.2595051875498802873105,-498816.26,1,booked elimination,data/intercompany.csv,2,matched intercompany P&L elimination
 GROUP,7300,Matched intercompany P&L exchange difference,7300,Foreign exchange gains and losses,PL,GBP,1966.2131082709790711993875,1966.21,1,policy 7300 residual,data/intercompany.csv,2,matched intercompany P&L exchange difference
 IN,GOODWILL,India goodwill,1700,Goodwill,BS,INR,147600000.0,1375815.07,107.281860,closing,data/tb_in.csv,12,acquisition accounting

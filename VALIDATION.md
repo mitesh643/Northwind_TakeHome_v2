@@ -195,3 +195,21 @@ the source batch or turn missing external documentation into accounting evidence
 The repository contains no complete contributing construction conversation
 export and no external chat link. Only the deterministic runtime agent transcript
 is present. It is not a construction transcript and is not represented as one.
+
+## Final integration review
+
+- Corrected the matched intercompany income elimination to reverse the
+  translated US 4200 balance; the consolidated 4200 balance now reconciles to
+  GBP 0.00.
+- India consolidated P&L now uses July-December monthly records and accepted
+  H2 journals at the H2 average rate. Its source-period local balance is INR
+  -32.8m, including INR 42m H2 monthly profit and INR 9.2m of accepted journal
+  expense effects.
+- Added regressions for the zero 4200 balance, the exact India H2 P&L account
+  totals, and reconciliation of reported P&L accounts to the consolidated
+  ledger.
+- `python -m pytest` — **42 passed**.
+- The Phase 3 pipeline generated all seven required files, with no blocking
+  validation failures.
+- A fresh clone installed from `pyproject.toml`, passed all 42 tests, and
+  reproduced all seven generated outputs.

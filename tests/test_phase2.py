@@ -102,6 +102,68 @@ def test_intercompany_population_and_missing_invoice_are_visible() -> None:
     assert _two(residual[0].gbp_amount) == Decimal("1966.21")
 
 
+def test_intercompany_income_elimination_reconciles_to_zero() -> None:
+    _, phase2 = run_phase2(DATA)
+
+    income_records = [
+        record for record in phase2.consolidated_records
+        if record.group_account == "4200"
+    ]
+
+    assert len(income_records) == 2
+    assert sum(
+        (record.gbp_amount for record in income_records),
+        Decimal(0),
+    ) == 0
+
+
+def test_india_consolidated_profit_uses_only_h2_months_and_journals() -> None:
+    phase1, phase2 = run_phase2(DATA)
+    india_profit = [
+        record for record in phase2.consolidated_records
+        if record.entity_id == "IN" and record.statement == "PL"
+    ]
+    actual_local_by_account = {
+        code: sum(
+            (record.local_amount for record in india_profit
+             if record.group_account == code),
+            Decimal(0),
+        )
+        for code in {
+            "4100", "5100", "6100", "6200",
+            "6400", "6500", "7100", "8100",
+        }
+    }
+
+    assert actual_local_by_account == {
+        "4100": Decimal("-437000000.00"),
+        "5100": Decimal("252100000.00"),
+        "6100": Decimal("68400000.00"),
+        "6200": Decimal("14000000.00"),
+        "6400": Decimal("20250000.00"),
+        "6500": Decimal("20750000.00"),
+        "7100": Decimal("9100000.00"),
+        "8100": Decimal("19600000.00"),
+    }
+    assert sum(actual_local_by_account.values(), Decimal(0)) == Decimal(
+        "-32800000.00"
+    )
+    assert {record.source.file for record in india_profit} == {
+        "data/in_pl_monthly.csv",
+        "data/adjustments.json",
+    }
+
+    h2_rate = get_gbp_cross_rate(phase1.bundle, "INR", "h2_average")
+    assert h2_rate is not None
+    for code, local_amount in actual_local_by_account.items():
+        translated_amount = sum(
+            (record.gbp_amount for record in india_profit
+             if record.group_account == code),
+            Decimal(0),
+        )
+        assert _two(translated_amount) == _two(local_amount / h2_rate)
+
+
 def test_uk_usable_fx_adjustment_and_sgd_gap_are_separate() -> None:
     phase1 = run_phase1(DATA)
     _, phase2 = run_phase2(DATA)

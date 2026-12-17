@@ -64,9 +64,12 @@ disposition.
   its source book value and is not retranslated.
 - The $10,160 US-only invoice is reported as unresolved; it is not assumed to be
   UK in transit or posted by a balancing plug.
-- Matched intercompany balance and P&L records are eliminated. The matched P&L
-  exchange residual is recorded in account 7300; the unmatched invoice remains
-  unresolved.
+- Matched intercompany balance and P&L records are eliminated; the income
+  elimination reverses the translated US balance. The matched P&L exchange
+  residual is recorded in account 7300; the unmatched invoice remains unresolved.
+- India consolidated P&L uses July-December monthly records and accepted
+  in-period P&L journals, translated at the H2 average rate, rather than the
+  full-year India trial-balance P&L.
 - India goodwill and closing NCI are recorded only from the acquisition note and
   supported closing net assets. India adjusted closing net assets include the
   accepted India Phase 1 journal profit effects.
