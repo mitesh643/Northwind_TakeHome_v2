@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import shutil
@@ -65,7 +66,7 @@ def test_phase3_outputs_are_reproducible(tmp_path: Path) -> None:
         "changes_in_equity.json",
         "eliminations.csv",
         "issues.json",
-        "control_figures_ABC.json",
+        "control_figures_mp.json",
     )
     for name in names:
         assert (first / name).read_bytes() == (second / name).read_bytes()
@@ -119,12 +120,17 @@ def test_mutated_acquisition_net_assets_changes_goodwill(tmp_path: Path) -> None
             "410,000,000",
             "411,000,000",
             1,
-        ),
+        ).replace("678,000,000", "679,000,000", 1),
         encoding="utf-8",
     )
 
+    # A revised completion reserve must also be evidenced by the raw closing TB.
+    tb = mutated_data / "tb_in.csv"
+    tb.write_text(tb.read_text().replace("410000000.00", "411000000.00").replace(
+        "285000000.00", "286000000.00"), encoding="utf-8")
     _, phase2 = run_phase2(mutated_data)
     assert phase2.acquisition.net_assets_completion_inr == Decimal("679000000")
+    assert next(c for c in phase2.checks if c.name == "india_closing_net_assets_reconciliation").passed
     assert phase2.acquisition.goodwill_inr == Decimal("146800000")
 
 
@@ -142,8 +148,13 @@ def test_mutated_india_monthly_p_and_l_changes_post_acquisition_profit(
         encoding="utf-8",
     )
 
+    # Keep the YTD TB consistent with the monthly change (cash sale).
+    tb = mutated_data / "tb_in.csv"
+    tb.write_text(tb.read_text().replace("642000000.00", "643000000.00").replace(
+        "285000000.00", "286000000.00"), encoding="utf-8")
     _, phase2 = run_phase2(mutated_data)
     assert phase2.acquisition.post_acquisition_profit_inr == Decimal("33800000")
+    assert phase2.acquisition.closing_net_assets_inr == Decimal("711800000")
 
 
 def test_mutated_india_accepted_journal_changes_closing_nci(tmp_path: Path) -> None:
@@ -173,6 +184,9 @@ def test_mutated_ownership_changes_nci_and_goodwill(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
+    # Ownership evidence must agree in both input sources.
+    entities = mutated_data / "entities.csv"
+    entities.write_text(entities.read_text().replace("INR,80,2024-07-01", "INR,70,2024-07-01"), encoding="utf-8")
     _, phase2 = run_phase2(mutated_data)
     assert phase2.acquisition.nci_completion_inr == Decimal("203400000")
     assert phase2.acquisition.goodwill_inr == Decimal("215400000")
@@ -213,6 +227,66 @@ def test_mutated_intercompany_population_is_detected(tmp_path: Path) -> None:
     assert check.passed is False
 
 
+def test_matching_intercompany_invoice_no_longer_crashes_reporting(tmp_path: Path) -> None:
+    mutated_data = tmp_path / "data"
+    shutil.copytree(DATA, mutated_data)
+    invoices = mutated_data / "intercompany.csv"
+    invoices.write_text(
+        invoices.read_text(encoding="utf-8").rstrip("\n")
+        + "\nUK,US,INV-US-2291,2024-12-31,USD,10160.00,GBP,8108.54,Management fee\n",
+        encoding="utf-8",
+    )
+    # The hypothetical UK receipt must also be reflected in a balanced UK TB.
+    tb = mutated_data / "tb_uk.csv"
+    with tb.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames
+        rows = list(reader)
+    for row in rows:
+        if row["nominal_code"] == "2150":
+            row["txn_amount"] = str(Decimal(row["txn_amount"]) - Decimal("10160"))
+            row["balance"] = str(Decimal(row["balance"]) - Decimal("8108.54"))
+        elif row["nominal_code"] == "8210":
+            row["balance"] = str(Decimal(row["balance"]) + Decimal("8108.54"))
+    with tb.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = run_phase3(mutated_data, tmp_path / "reports")
+    assert all(path.is_file() for path in result["paths"].values())
+    figures = result["control_figures"]
+    assert figures["intercompany_difference"]["residual_after_supported_adjustments_gbp"] == 0.0
+    assert figures["group_profit"] is None
+    by_id = {issue.issue_id: issue for issue in result["issues"]}
+    assert "IC-INV-US-2291" not in by_id
+    assert "held journal evidence" in by_id["CONTROL-GROUP_PROFIT"].message
+    assert by_id["CONTROL-GROUP_PROFIT"].source.file == "data/adjustments.json"
+    assert by_id["CONTROL-PROFIT_OWNERS"].source.file == "data/adjustments.json"
+    for account in ("1250", "2150", "4200", "6300"):
+        balance = sum(
+            record.gbp_amount for record in result["phase2"].consolidated_records
+            if record.group_account == account
+        )
+        assert balance.quantize(Decimal("0.01")) == 0
+
+
+def test_renamed_unmatched_invoice_uses_current_issue(tmp_path: Path) -> None:
+    mutated_data = tmp_path / "data"
+    shutil.copytree(DATA, mutated_data)
+    invoices = mutated_data / "intercompany.csv"
+    invoices.write_text(
+        invoices.read_text(encoding="utf-8").replace("INV-US-2291", "INV-US-9999"),
+        encoding="utf-8",
+    )
+    result = run_phase3(mutated_data, tmp_path / "reports")
+    by_id = {issue.issue_id: issue for issue in result["issues"]}
+    assert "IC-INV-US-2291" not in by_id
+    assert "IC-INV-US-9999" in by_id
+    assert by_id["CONTROL-GROUP_PROFIT"].source == by_id["IC-INV-US-9999"].source
+    assert result["control_figures"]["intercompany_difference"]["residual_after_supported_adjustments_gbp"] == 8108.54
+
+
 def test_missing_sgd_closing_rate_remains_missing(tmp_path: Path) -> None:
     mutated_data = tmp_path / "data"
     shutil.copytree(DATA, mutated_data)
@@ -232,6 +306,50 @@ def test_missing_sgd_closing_rate_remains_missing(tmp_path: Path) -> None:
         issue.issue_id == "UK-SGD-CLOSING-RATE"
         for issue in phase2.issues
     )
+
+
+def test_supplied_sgd_closing_rate_remeasures_cash_and_fx(tmp_path: Path) -> None:
+    mutated_data = tmp_path / "data"
+    shutil.copytree(DATA, mutated_data)
+    fx = mutated_data / "fx_rates.csv"
+    content = fx.read_text(encoding="utf-8").rstrip("\n")
+    fx.write_text(
+        content + "\nGBP,SGD,closing,1.70,2024-12-31,SGD per 1 GBP\n",
+        encoding="utf-8",
+    )
+
+    baseline = run_phase3(DATA, tmp_path / "baseline")
+    result = run_phase3(mutated_data, tmp_path / "mutated")
+    assert result["control_figures"]["sgd_bank_gbp"] == 23529.41
+    assert result["control_figures"]["total_assets"] is None
+    assert not any(
+        issue.issue_id in {"UK-SGD-CLOSING-RATE", "CONTROL-SGD_BANK_GBP"}
+        for issue in result["issues"]
+    )
+    assert any(
+        issue.issue_id == "CONTROL-TOTAL_ASSETS"
+        and "UK historical acquisition" in issue.message
+        for issue in result["issues"]
+    )
+    entries = [
+        record for record in result["phase2"].consolidated_records
+        if record.adjustment == "UK SGD cash remeasurement"
+    ]
+    expected_difference = Decimal("40000") / Decimal("1.70") - Decimal("23010")
+    assert {record.group_account: record.gbp_amount for record in entries} == {
+        "1100": expected_difference,
+        "7300": -expected_difference,
+    }
+    assert sum(record.gbp_amount for record in entries) == 0
+    for account_code, expected in (("1100", expected_difference), ("7300", -expected_difference)):
+        def balance(run):
+            return sum(
+                record.gbp_amount for record in run["phase2"].consolidated_records
+                if record.group_account == account_code
+            )
+        assert (balance(result) - balance(baseline)).quantize(Decimal("0.01")) == (
+            expected.quantize(Decimal("0.01"))
+        )
 
 
 def test_journal_mutation_changes_disposition(tmp_path: Path) -> None:

@@ -28,6 +28,7 @@ class Entity:
     acquisition_date: date | None
     financial_year_end: str
     tb_file: str
+    source: SourceRef | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,8 @@ class Issue:
     source: SourceRef
     amount: Decimal | None = None
     currency: str | None = None
+    blocking: bool = False
+    supporting_sources: tuple[SourceRef, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -138,7 +141,7 @@ class InputBundle:
     fx_rates: tuple[FxRate, ...] = ()
     intercompany: tuple[IntercompanyRecord, ...] = ()
     prior_year_group: tuple[PriorYearGroupAmount, ...] = ()
-    acquisition_evidence: dict[str, Decimal] = field(default_factory=dict)
+    acquisition_evidence: dict[str, Decimal | date | tuple[SourceRef, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -248,6 +251,7 @@ class IntercompanyReconciliation:
     residual_after_supported_adjustments_gbp: Decimal
     matched_pnl_residual_gbp: Decimal
     full_pnl_residual_gbp: Decimal
+    matched_refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

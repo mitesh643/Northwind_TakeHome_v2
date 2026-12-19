@@ -34,7 +34,9 @@ def issues_as_dict(
         if issue.source.record_id:
             source = f"{source}#{issue.source.record_id}"
         decision = decisions_by_id.get(issue.source.record_id or "")
-        if decision is not None:
+        if issue.blocking:
+            action = "blocked"
+        elif decision is not None:
             action = {
                 Disposition.POST: "posted",
                 Disposition.REJECT: "blocked",
@@ -64,6 +66,10 @@ def issues_as_dict(
                 "currency": issue.currency,
                 "source": source,
                 "message": issue.message,
+                **({"supporting_sources": [
+                    s.file + (f":{s.row}" if s.row is not None else "") + (f"#{s.record_id}" if s.record_id else "")
+                    for s in issue.supporting_sources
+                ]} if issue.supporting_sources else {}),
                 **(
                     {"journal_disposition": decision.disposition.value}
                     if decision is not None

@@ -1,47 +1,17 @@
-# One-page reflection
+# Reflection
 
-## What was hardest
+## What I would build differently with three months
 
-The most important challenge was refusing to turn missing evidence into
-convenient balancing entries. In this bundle, the UK mapping defect, SGD
-missing closing rate, intercompany cutoff, duplicate journals and UK historical
-investment cannot be repaired safely by assumptions.
+I would develop the prototype into a configurable consolidation platform that supports additional entities, currencies and acquisition scenarios without hardcoded assumptions. I would introduce persistent audit records, automated data ingestion, human approval workflows and a formal exception resolution process. Financial calculations would remain deterministic, while AI would assist with interpreting ambiguous accounting evidence and drafting clarification requests.
 
-## Accounting decisions
+## Where the prototype would break at scale
 
-I preserved signed TB conventions internally and translated/remeasured by the
-supplied policy. India completion net assets were separated from H2 profit.
-Goodwill and NCI were calculated only from supplied acquisition facts.
-Intercompany population differences remain visible, while matched P&L FX
-residuals are isolated in account 7300. UK historical elimination remains
-indeterminate rather than being invented.
+The current implementation is designed for three entities and processes records in memory. With thousands of accounts and dozens of entities, repeated record scans, complex intercompany matching and manual mapping review would become inefficient. I would introduce indexed storage, incremental processing, entity-level parallelism and stronger automated reconciliation.
 
-## AI engineering decisions
+## What I think is underestimated
 
-Financial arithmetic is deterministic. The agent exists only for bounded
-semantic exception review. Live LLM use is optional and restricted. Its result
-cannot authorize posting or suppress findings. Source descriptions and memos
-are untrusted text.
+The most challenging part is not the financial arithmetic but determining whether the underlying evidence can be trusted. A calculation can be mathematically correct and still produce an incorrect financial statement if mappings, dates or intercompany records are wrong.
 
-## What this demonstrates
+During verification, I found that passing tests alone did not establish financial correctness. Input mutations and independent recalculations exposed validation gaps that were subsequently corrected. The final implementation passed 79 automated tests and 53 independent financial comparisons.
 
-The implementation proves raw TB reconciliation, India monthly P&L tie-out,
-journal balance and posting guards, FX cross-rate derivation, acquisition
-arithmetic, intercompany residual traceability and source immutability.
-Unresolved figures remain `null` or partial rather than appearing verified.
-
-## What I would change with more evidence
-
-I would resolve the three highest-impact clarifications: India/GST and journal
-support, UK historical acquisition evidence, and intercompany cutoff. I would
-then replace no-longer-required indeterminate outputs and rerun independent
-reconciliation tests.
-
-## Batch 1 correction experience
-
-The fresh-clone audit identified hardcoded acquisition amounts, incomplete UK
-payable remeasurement, a misused P&L residual in the intercompany control, raw
-H2 NCI profit and incorrect statement presentation. These were corrected in
-commit `4eb6571` by deriving values from acquisition evidence, monthly P&L,
-accepted journals and invoice records. Independent mutation regressions were
-added in commit `1ee80ee`.
+Where accounting evidence remains unavailable, the system reports the limitation rather than inventing financial values. I believe this traceability and refusal to guess are essential for a reliable financial reporting product.

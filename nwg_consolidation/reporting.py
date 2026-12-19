@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from nwg_consolidation.models import Phase1Result, Phase2Result, SourceRef
+from nwg_consolidation.fx import computed_gbp_equal
 
 
 TWO_PLACES = Decimal("0.01")
@@ -38,6 +39,25 @@ def present_statement_amount(statement: str, code: str, amount: Decimal) -> Deci
     return amount
 
 
+def unresolved_intercompany_issues(phase2: Phase2Result):
+    """Identify unresolved counterparty evidence without relying on invoice IDs."""
+    return tuple(
+        issue for issue in phase2.issues
+        if issue.classification in {
+            "missing_counterparty_record",
+            "missing_reporter_record",
+            "intercompany_document_mismatch",
+        }
+    )
+
+
+def intercompany_is_unresolved(phase2: Phase2Result) -> bool:
+    return bool(
+        unresolved_intercompany_issues(phase2)
+        or not computed_gbp_equal(phase2.intercompany.residual_after_supported_adjustments_gbp)
+    )
+
+
 def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
     opening = {
         row.group_account: row.amount_gbp
@@ -51,7 +71,7 @@ def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
         for record in phase2.consolidated_records:
             if not predicate(record):
                 continue
-            for source in record.supporting_sources or (record.source,):
+            for source in (record.source, *record.supporting_sources):
                 label = _source_label(source)
                 if label not in seen:
                     sources.append(label)
@@ -77,15 +97,19 @@ def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
         in {("GBP", "USD"), ("USD", "INR")}
     )
     india_profit_sources = tuple(
-        record.source
+        source
         for record in phase2.consolidated_records
         if record.entity_id == "IN"
         and record.statement == "PL"
+        for source in (record.source, *record.supporting_sources)
     )
     india_translation_sources = (
         acquisition_source,
+        *phase1.bundle.acquisition_evidence["source_refs"],
         *translation_rate_sources,
         *india_profit_sources,
+        *(source for r in phase2.consolidated_records if r.local_account_code == "NCI"
+          for source in (r.source, *r.supporting_sources)),
     )
 
     known_opening_total = sum(opening.values(), Decimal(0))
@@ -106,6 +130,7 @@ def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
             "total_gbp": _number(acquisition.nci_completion_gbp),
             "source_refs": [
                 _source_label(acquisition_source),
+                *(_source_label(s) for s in phase1.bundle.acquisition_evidence["source_refs"]),
                 *(
                     _source_label(source)
                     for source in spot_rate_sources
@@ -152,6 +177,9 @@ def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
                 "The final owner-attributable group profit remains uncertain "
                 "because held journal evidence and the unmatched intercompany "
                 "income/cutoff remain unresolved."
+                if intercompany_is_unresolved(phase2)
+                else "Intercompany cutoff is reconciled, but final owner-attributable "
+                "group profit remains partial pending remaining journal and financial evidence."
             ),
         },
         {
@@ -167,8 +195,30 @@ def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
         },
     ]
 
+    capital_movement = Decimal(0)
+    retained_movement = Decimal(0)
+    for code, name in (("3100", "Parent share capital movement"),
+                       ("3200", "Parent direct retained earnings movement")):
+        selected = [r for r in phase2.consolidated_records if r.group_account == code
+                    and (r.adjustment or "").startswith("parent equity movement:")]
+        if not selected:
+            continue
+        amount = -sum((r.gbp_amount for r in selected), Decimal(0))
+        if code == "3100":
+            capital_movement = amount
+        else:
+            retained_movement = amount
+        movements.append({
+            "movement": name, "owners_gbp": _number(amount), "nci_gbp": 0.0,
+            "total_gbp": _number(amount),
+            "source_refs": sources_for(lambda r: r in selected),
+        })
+    closing_share_capital = opening["3100"] + capital_movement if "3100" in opening else None
     return {
         "opening": opening,
+        "closing_share_capital": closing_share_capital,
+        "capital_movement": capital_movement,
+        "retained_movement": retained_movement,
         "opening_total": known_opening_total,
         "movements": movements,
         "owner_india_profit": owner_india_profit,
@@ -196,6 +246,8 @@ def write_consolidated_tb(
         "rate_type",
         "source_file",
         "source_row",
+        "source_record_id",
+        "supporting_sources",
         "adjustment",
     )
     with path.open("w", encoding="utf-8", newline="") as stream:
@@ -217,6 +269,10 @@ def write_consolidated_tb(
                     "rate_type": record.rate_type,
                     "source_file": record.source.file,
                     "source_row": "" if record.source.row is None else record.source.row,
+                    "source_record_id": record.source.record_id or "",
+                    "supporting_sources": ";".join(dict.fromkeys(
+                        _source_label(s) for s in (record.source, *record.supporting_sources)
+                    )),
                     "adjustment": record.adjustment or "",
                 }
             )
@@ -253,7 +309,7 @@ def write_balance_sheet(
     path = output_dir / "balance_sheet.json"
     rollforward = _equity_rollforward(phase1, phase2)
     opening = rollforward["opening"]
-    opening_share_capital = opening.get("3100")
+    closing_share_capital = rollforward["closing_share_capital"]
     opening_retained_earnings = opening.get("3200")
     opening_translation_reserve = opening.get("3300")
     equity = [
@@ -261,13 +317,13 @@ def write_balance_sheet(
             "account_code": "3100",
             "account_name": "Share capital",
             "amount_gbp": (
-                _number(opening_share_capital)
-                if opening_share_capital is not None
+                _number(closing_share_capital)
+                if closing_share_capital is not None
                 else None
             ),
-            "basis": "historical opening group balance",
+            "basis": "historical opening group balance plus supported parent capital movements",
             "reason": (
-                "Uses the supplied opening group share capital; subsidiary "
+                "Uses the supplied opening group share capital and supported parent movements; subsidiary "
                 "share capital is not added to parent share capital."
             ),
         },
@@ -380,6 +436,10 @@ def write_profit_and_loss(output_dir: Path, phase2: Phase2Result) -> Path:
                     "in account 4200 is shown separately and is not included in "
                     "external revenue; final group profit also depends on held "
                     "journal evidence."
+                    if intercompany_is_unresolved(phase2)
+                    else "External revenue is account 4100. Intercompany cutoff is "
+                    "reconciled; final group profit remains partial pending remaining "
+                    "journal and financial evidence."
                 ),
             },
             indent=2,
@@ -407,12 +467,14 @@ def write_changes_in_equity(
     }
     closing_balances = {
         "share_capital": {
-            "amount_gbp": _number(opening["3100"]),
-            "basis": "opening historical group balance; no FY2024 group capital movement is supplied",
+            "amount_gbp": _number(rollforward["closing_share_capital"]),
+            "basis": "opening historical group balance plus supported parent capital movements",
+            "parent_capital_movement_gbp": _number(rollforward["capital_movement"]),
         },
         "retained_earnings": {
             "amount_gbp": None,
             "opening_amount_gbp": _number(opening["3200"]),
+            "supported_parent_retained_earnings_movement_gbp": _number(rollforward["retained_movement"]),
             "supported_india_profit_attributable_to_owners_gbp": _number(
                 rollforward["owner_india_profit"]
             ),
@@ -476,29 +538,22 @@ def write_changes_in_equity(
 def write_eliminations(output_dir: Path, phase2: Phase2Result) -> Path:
     path = output_dir / "eliminations.csv"
     fields = (
-        "elimination",
-        "entity_id",
-        "account_code",
-        "account_name",
-        "local_currency",
-        "local_amount",
-        "gbp_amount",
-        "source_file",
-        "source_row",
-        "supporting_sources",
+        "elimination", "entry_stage", "entity_id", "account_code", "account_name",
+        "local_currency", "local_amount", "gbp_amount", "rate", "rate_type",
+        "source_file", "source_row", "source_record_id", "supporting_sources",
     )
-    records = [
-        record for record in phase2.consolidated_records
-        if record.adjustment
-        and (
-            "intercompany" in record.adjustment.lower()
-            and (
-                "elimination" in record.adjustment.lower()
-                or record.adjustment
-                == "matched intercompany P&L exchange difference"
-            )
-        )
-    ]
+    # This is the actual consolidation/remeasurement population, including
+    # the closing acquisition adjustment; the spot journal below is reference only.
+    adjustments = {
+        "matched intercompany balance elimination",
+        "matched intercompany P&L elimination",
+        "matched intercompany P&L exchange difference",
+        "UK USD payable remeasurement", "UK SGD cash remeasurement",
+        "India acquisition equity elimination", "India acquisition investment elimination",
+        "acquisition accounting", "acquisition India translation movement",
+        "acquisition pre-acquisition equity",
+    }
+    records = [r for r in phase2.consolidated_records if r.adjustment in adjustments]
     share_capital = next(
         record for record in phase2.consolidated_records
         if record.adjustment == "India acquisition equity elimination"
@@ -532,46 +587,27 @@ def write_eliminations(output_dir: Path, phase2: Phase2Result) -> Path:
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
+        def write_row(record, amount, label, stage, reference=False):
+            writer.writerow({
+                "elimination": label, "entry_stage": stage,
+                "entity_id": "GROUP" if reference else record.entity_id,
+                "account_code": record.group_account, "account_name": record.account_name,
+                "local_currency": "GBP" if reference else record.local_currency,
+                "local_amount": str(amount if reference else record.local_amount),
+                "gbp_amount": format(amount, ".2f"),
+                "rate": "1" if reference else (str(record.rate) if record.rate is not None else ""),
+                "rate_type": "acquisition date reference" if reference else record.rate_type,
+                "source_file": record.source.file,
+                "source_row": record.source.row if record.source.row is not None else "",
+                "source_record_id": record.source.record_id or "",
+                "supporting_sources": ";".join(dict.fromkeys(
+                    _source_label(source) for source in (record.source, *record.supporting_sources)
+                )),
+            })
         for record in records:
-            supporting_sources = record.supporting_sources or (record.source,)
-            writer.writerow(
-                {
-                    "elimination": record.adjustment,
-                    "entity_id": record.entity_id,
-                    "account_code": record.group_account,
-                    "account_name": record.account_name,
-                    "local_currency": record.local_currency,
-                    "local_amount": str(record.local_amount),
-                    "gbp_amount": format(record.gbp_amount, ".2f"),
-                    "source_file": record.source.file,
-                    "source_row": "" if record.source.row is None else record.source.row,
-                    "supporting_sources": ";".join(
-                        _source_label(source)
-                        for source in supporting_sources
-                    ),
-                }
-            )
+            write_row(record, record.gbp_amount, record.adjustment, "closing_ledger")
         for record, amount in acquisition_rows:
-            supporting_sources = record.supporting_sources or (record.source,)
-            writer.writerow(
-                {
-                    "elimination": "India acquisition entry at 1 July 2024",
-                    "entity_id": "GROUP",
-                    "account_code": record.group_account,
-                    "account_name": record.account_name,
-                    "local_currency": "GBP",
-                    "local_amount": str(amount),
-                    "gbp_amount": format(amount, ".2f"),
-                    "source_file": record.source.file,
-                    "source_row": (
-                        "" if record.source.row is None else record.source.row
-                    ),
-                    "supporting_sources": ";".join(
-                        _source_label(source)
-                        for source in supporting_sources
-                    ),
-                }
-            )
+            write_row(record, amount, "India acquisition entry at 1 July 2024", "acquisition_date_reference", True)
     return path
 
 
@@ -588,7 +624,7 @@ def write_control_figures(
     output_dir: Path,
     phase1: Phase1Result,
     phase2: Phase2Result,
-    initials: str = "ABC",
+    initials: str = "mp",
 ) -> tuple[dict, Path]:
     external_revenue_ledger = sum(
         (
@@ -642,6 +678,21 @@ def write_control_figures(
         ),
     }
 
+    sgd_cash_records = [
+        record for record in phase2.consolidated_records
+        if record.entity_id == "UK"
+        and record.local_account_code == "1210"
+        and record.group_account == "1100"
+    ]
+    sgd_rate_missing = any(
+        issue.issue_id == "UK-SGD-CLOSING-RATE"
+        for issue in phase2.issues
+    )
+    sgd_bank_gbp = (
+        _number(sum((record.gbp_amount for record in sgd_cash_records), Decimal(0)))
+        if sgd_cash_records and not sgd_rate_missing else None
+    )
+
     figures = {
         "group_revenue": _number(group_revenue),
         "group_profit": None,
@@ -653,7 +704,7 @@ def write_control_figures(
         "total_assets": None,
         "total_equity": None,
         "intercompany_difference": intercompany_control,
-        "sgd_bank_gbp": None,
+        "sgd_bank_gbp": sgd_bank_gbp,
         "journals": {
             "posted": counts["post"],
             "rejected": counts["reject"],

@@ -40,7 +40,7 @@ def test_phase3_writes_all_mandatory_files(tmp_path: Path) -> None:
 def test_control_figure_keys_are_exact(tmp_path: Path) -> None:
     result = run_phase3(DATA, tmp_path)
     figures = json.loads(
-        (tmp_path / "control_figures_ABC.json").read_text(encoding="utf-8")
+        (tmp_path / "control_figures_mp.json").read_text(encoding="utf-8")
     )
 
     assert set(figures) == {
@@ -135,7 +135,7 @@ def test_all_seven_outputs_share_the_same_supported_figures(
         "changes_in_equity.json",
         "eliminations.csv",
         "issues.json",
-        "control_figures_ABC.json",
+        "control_figures_mp.json",
     }
     assert {path.name for path in paths.values()} == expected_names
 
@@ -162,7 +162,7 @@ def test_all_seven_outputs_share_the_same_supported_figures(
         (tmp_path / "changes_in_equity.json").read_text(encoding="utf-8")
     )
     controls = json.loads(
-        (tmp_path / "control_figures_ABC.json").read_text(encoding="utf-8")
+        (tmp_path / "control_figures_mp.json").read_text(encoding="utf-8")
     )
 
     assets = {row["account_code"]: row["amount_gbp"] for row in balance_sheet["assets"]}
@@ -226,24 +226,22 @@ def test_eliminations_include_all_supporting_invoice_rows(tmp_path: Path) -> Non
         if row["elimination"] == "matched intercompany balance elimination"
         and row["account_code"] == "2150"
     )
-    assert set(receivable["supporting_sources"].split(";")) == {
-        f"data/intercompany.csv:{row}"
-        for row in range(2, 6)
-    }
-    assert set(payable["supporting_sources"].split(";")) == {
-        f"data/intercompany.csv:{row}"
-        for row in range(7, 11)
-    }
+    invoice_refs = {f"data/intercompany.csv:{row}" for row in (*range(2, 6), *range(7, 11))}
+    for row, tb_ref in ((receivable, "data/tb_us.csv:4"), (payable, "data/tb_uk.csv:10")):
+        refs = set(row["supporting_sources"].split(";"))
+        assert {r for r in refs if r.startswith("data/intercompany.csv:")} == invoice_refs
+        assert "data/fx_rates.csv:6" in refs
+        assert tb_ref in refs
+
     pnl_fx = next(
         row for row in rows
         if row["elimination"] == "matched intercompany P&L exchange difference"
         and row["account_code"] == "7300"
     )
     assert Decimal(pnl_fx["gbp_amount"]) == Decimal("-2124.83")
-    assert set(pnl_fx["supporting_sources"].split(";")) == {
-        f"data/intercompany.csv:{row}"
-        for row in (*range(2, 6), *range(7, 11))
-    }
+    refs = set(pnl_fx["supporting_sources"].split(";"))
+    assert {r for r in refs if r.startswith("data/intercompany.csv:")} == invoice_refs
+    assert "data/fx_rates.csv:3" in refs
     acquisition_rows = [
         row for row in rows
         if row["elimination"] == "India acquisition entry at 1 July 2024"
@@ -331,7 +329,7 @@ def test_external_revenue_control_reconciles_and_excludes_internal_income(
 ) -> None:
     result = run_phase3(DATA, tmp_path)
     figures = json.loads(
-        (tmp_path / "control_figures_ABC.json").read_text(encoding="utf-8")
+        (tmp_path / "control_figures_mp.json").read_text(encoding="utf-8")
     )
     statement = json.loads(
         (tmp_path / "profit_and_loss.json").read_text(encoding="utf-8")

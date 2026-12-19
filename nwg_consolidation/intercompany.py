@@ -1,23 +1,50 @@
 from __future__ import annotations
 
-from collections import defaultdict
-from decimal import Decimal
+from datetime import date
+from decimal import Decimal, InvalidOperation
 
-from nwg_consolidation.fx import get_gbp_cross_rate
+from nwg_consolidation.fx import computed_gbp_equal, get_gbp_cross_rate
 from nwg_consolidation.models import (
     InputBundle,
     IntercompanyReconciliation,
     Issue,
+    LedgerRecord,
+    SourceRef,
     ValidationCheck,
 )
 
 
 def reconcile_intercompany(
     bundle: InputBundle,
+    adjusted_ledger: tuple[LedgerRecord, ...] | None = None,
 ) -> tuple[IntercompanyReconciliation, list[Issue], list[ValidationCheck]]:
     issues: list[Issue] = []
     checks: list[ValidationCheck] = []
 
+    ledger = bundle.ledger if adjusted_ledger is None else adjusted_ledger
+    invalid_keys = set()
+    for record in bundle.intercompany:
+        expected = {"US": ("UK", "USD"), "UK": ("US", "GBP")}.get(record.reporting_entity)
+        invalid = (
+            expected is None or record.counterparty != expected[0]
+            or record.booked_currency != expected[1]
+            or record.doc_currency != "USD"
+            or not date(2024, 1, 1) <= record.doc_date <= date(2024, 12, 31)
+            or record.doc_amount <= 0 or record.booked_amount <= 0
+            or (record.reporting_entity == "US" and record.doc_amount != record.booked_amount)
+        )
+        if invalid:
+            invalid_keys.add((record.reporting_entity, record.doc_ref))
+            message = f"{record.doc_ref}: inconsistent counterparty, booked/document currency, reporting date or amount"
+            issues.append(Issue(
+                issue_id=f"IC-INVALID-{record.reporting_entity}-{record.doc_ref}",
+                classification="intercompany_invalid_document", message=message,
+                source=record.source, amount=record.doc_amount, currency=record.doc_currency,
+                blocking=True,
+            ))
+            checks.append(ValidationCheck(
+                name=f"intercompany_document:{record.reporting_entity}:{record.doc_ref}",
+                passed=False, details=message, blocking=True))
     us = {
         record.doc_ref: record
         for record in bundle.intercompany
@@ -62,37 +89,30 @@ def reconcile_intercompany(
 
     matched_usd = Decimal(0)
     matched_uk_gbp = Decimal(0)
+    matched_refs = []
     for doc_ref in sorted(us_refs & uk_refs):
         us_record = us[doc_ref]
         uk_record = uk[doc_ref]
-        if us_record.doc_currency != "USD" or uk_record.doc_currency != "USD":
-            checks.append(
-                ValidationCheck(
-                    name=f"intercompany_currency:{doc_ref}",
-                    passed=False,
-                    details="matched invoice is not denominated consistently in USD",
-                    blocking=True,
-                )
-            )
+        if ("US", doc_ref) in invalid_keys or ("UK", doc_ref) in invalid_keys:
             continue
         difference = us_record.doc_amount - uk_record.doc_amount
-        matched_usd += min(us_record.doc_amount, uk_record.doc_amount)
-        matched_uk_gbp += uk_record.booked_amount
-        if difference != 0:
-            issues.append(
-                Issue(
-                    issue_id=f"IC-AMOUNT-{doc_ref}",
-                    classification="intercompany_document_mismatch",
-                    message=f"{doc_ref} document amounts differ",
-                    source=us_record.source,
-                    amount=difference,
-                    currency="USD",
-                )
-            )
+        date_matches = us_record.doc_date == uk_record.doc_date
+        if difference == 0 and date_matches:
+            matched_refs.append(doc_ref)
+            matched_usd += us_record.doc_amount
+            matched_uk_gbp += uk_record.booked_amount
+        else:
+            issues.append(Issue(
+                issue_id=f"IC-AMOUNT-{doc_ref}",
+                classification="intercompany_document_mismatch",
+                message=f"{doc_ref} document amounts or invoice dates differ",
+                source=us_record.source, amount=difference, currency="USD",
+                blocking=True, supporting_sources=(uk_record.source,),
+            ))
         checks.append(
             ValidationCheck(
                 name=f"intercompany_match:{doc_ref}",
-                passed=difference == 0,
+                passed=difference == 0 and date_matches,
                 details=(
                     f"US {us_record.doc_amount} USD; UK "
                     f"{uk_record.doc_amount} USD"
@@ -122,58 +142,50 @@ def reconcile_intercompany(
     if average_gbp_usd is None:
         raise ValueError("GBP/USD average rate is missing")
 
-    us_receivable_record = next(
-        (
-            record
-            for record in bundle.ledger
-            if record.entity_id == "US"
-            and record.account_code == "1250"
-        ),
-        None,
-    )
-    uk_payable_record = next(
-        (
-            record
-            for record in bundle.ledger
-            if record.entity_id == "UK"
-            and record.account_code == "2150"
-        ),
-        None,
-    )
-    us_receivable_usd = (
-        us_receivable_record.balance
-        if us_receivable_record is not None
-        else us_total
-    )
+    def ledger_balance(entity, code, sign):
+        rows = [r for r in ledger if r.entity_id == entity and r.group_code == code]
+        return sign * sum((r.balance for r in rows), Decimal(0)), rows
+
+    def tie(name, entity, code, signed_total, expected, rows, currency, invoice_rows):
+        passed = bool(rows) and signed_total == expected
+        details = f"{entity} TB {code}: {signed_total} {currency}; invoices: {expected} {currency}"
+        checks.append(ValidationCheck(name=name, passed=passed, details=details, blocking=True))
+        if not passed:
+            issues.append(Issue(
+                issue_id=f"IC-TB-{entity}-{code}-{name}", classification="intercompany_tb_mismatch",
+                message=details,
+                source=rows[0].source if rows else SourceRef(f"data/tb_{entity.lower()}.csv", record_id=code),
+                amount=signed_total - expected, currency=currency, blocking=True,
+                supporting_sources=tuple(r.source for r in (*rows, *invoice_rows)),
+            ))
+
+    us_receivable_usd, us_ar_rows = ledger_balance("US", "1250", 1)
+    us_income_usd, us_income_rows = ledger_balance("US", "4200", -1)
+    uk_recorded_payable_gbp, uk_ap_rows = ledger_balance("UK", "2150", -1)
+    uk_expense_gbp, uk_expense_rows = ledger_balance("UK", "6300", 1)
+    uk_booked_total = sum((record.booked_amount for record in uk.values()), Decimal(0))
+    us_booked_total = sum((record.booked_amount for record in us.values()), Decimal(0))
+    tie("intercompany_tb_vs_invoice_population", "US", "1250", us_receivable_usd,
+        us_total, us_ar_rows, "USD", tuple(us.values()))
+    tie("intercompany_us_income", "US", "4200", us_income_usd,
+        us_booked_total, us_income_rows, "USD", tuple(us.values()))
+    tie("intercompany_uk_payable", "UK", "2150", uk_recorded_payable_gbp,
+        uk_booked_total, uk_ap_rows, "GBP", tuple(uk.values()))
+    tie("intercompany_uk_expense", "UK", "6300", uk_expense_gbp,
+        uk_booked_total, uk_expense_rows, "GBP", tuple(uk.values()))
+    raw_uk_payables = [r for r in bundle.ledger if r.entity_id == "UK" and r.group_code == "2150"]
+    txn_values = [dict(r.original_values) for r in raw_uk_payables]
+    has_txn = bool(txn_values) and all(v.get("txn_currency") == "USD" and v.get("txn_amount") for v in txn_values)
+    try:
+        amounts = [Decimal(v["txn_amount"]) for v in txn_values] if has_txn else []
+        has_txn = has_txn and all(a.is_finite() for a in amounts)
+    except (InvalidOperation, ValueError):
+        amounts = []
+        has_txn = False
+    uk_txn_usd = -sum(amounts, Decimal(0)) if has_txn else Decimal(0)
+    tie("intercompany_uk_transaction_population", "UK", "2150", uk_txn_usd,
+        uk_total, raw_uk_payables if has_txn else [], "USD", tuple(uk.values()))
     us_receivable_gbp = us_receivable_usd / closing_gbp_usd
-    tb_vs_invoice_check = us_receivable_usd == us_total
-    checks.append(
-        ValidationCheck(
-            name="intercompany_tb_vs_invoice_population",
-            passed=tb_vs_invoice_check,
-            details=(
-                f"US TB receivable {us_receivable_usd} USD; "
-                f"US invoice population {us_total} USD"
-            ),
-            blocking=True,
-        )
-    )
-    uk_recorded_payable_gbp = (
-        -uk_payable_record.balance
-        if uk_payable_record is not None
-        else matched_uk_gbp
-    )
-    uk_txn_usd = sum(
-        (
-            record.doc_amount
-            for record in uk.values()
-        ),
-        Decimal(0),
-    )
-    uk_booked_total = sum(
-        (record.booked_amount for record in uk.values()),
-        Decimal(0),
-    )
     remeasurement_gbp = (
         uk_txn_usd / closing_gbp_usd - uk_recorded_payable_gbp
     )
@@ -181,7 +193,7 @@ def reconcile_intercompany(
         (
             record.doc_amount
             for doc_ref, record in us.items()
-            if doc_ref not in uk_refs
+            if doc_ref not in matched_refs
         ),
         Decimal(0),
     )
@@ -195,13 +207,13 @@ def reconcile_intercompany(
         matched_usd / average_gbp_usd - matched_uk_gbp
     )
     full_pnl_residual = (
-        us_receivable_usd / average_gbp_usd
-        - uk_booked_total
+        us_income_usd / average_gbp_usd
+        - uk_expense_gbp
     )
     checks.append(
         ValidationCheck(
             name="intercompany_balance_after_supported_adjustments",
-            passed=residual == 0,
+            passed=computed_gbp_equal(residual),
             details=(
                 f"unresolved balance residual {residual} GBP after supported "
                 "remeasurement; no transit accrual is assumed"
@@ -225,5 +237,6 @@ def reconcile_intercompany(
         residual_after_supported_adjustments_gbp=residual,
         matched_pnl_residual_gbp=matched_pnl_residual,
         full_pnl_residual_gbp=full_pnl_residual,
+        matched_refs=tuple(matched_refs),
     )
     return result, issues, checks

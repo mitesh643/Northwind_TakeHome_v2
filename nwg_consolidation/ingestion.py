@@ -153,6 +153,7 @@ def _load_entities(data_dir: Path) -> dict[str, Entity]:
             acquisition_date=acquisition_date,
             financial_year_end=row["financial_year_end"],
             tb_file=tb_file.name,
+            source=source,
         )
     return entities
 

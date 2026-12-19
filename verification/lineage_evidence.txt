@@ -1,0 +1,4 @@
+Before: IC elimination -502665.60 cites only data/intercompany.csv:2. supporting_sources column absent.
+After: -502665.60; data/intercompany.csv:2;data/intercompany.csv:3;data/intercompany.csv:4;data/intercompany.csv:5;data/intercompany.csv:7;data/intercompany.csv:8;data/intercompany.csv:9;data/intercompany.csv:10;data/tb_us.csv:4;data/fx_rates.csv:6
+Before: actual closing investment elimination -6603649.98; elimination CSV reference -6543593.06.
+After: actual closing investment appears in elimination CSV as -6603649.98 (closing_ledger), with acquisition_date_reference separate.

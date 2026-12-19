@@ -1,21 +1,22 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
-from nwg_consolidation.fx import get_gbp_cross_rate, get_direct_rate
+from nwg_consolidation.fx import computed_gbp_equal, get_gbp_cross_rate, get_direct_rate
 from nwg_consolidation.models import (
     AcquisitionResult,
     InputBundle,
     Issue,
     LedgerRecord,
+    SourceRef,
     ValidationCheck,
 )
 
 
-def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal]:
+def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal | date | tuple[SourceRef, ...]]:
     text = (data_dir / "acquisition_note.md").read_text(encoding="utf-8")
     consideration_match = re.search(
         r"Consideration:\*\*\s*INR\s*([\d,]+)",
@@ -23,21 +24,28 @@ def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal]:
         re.IGNORECASE,
     )
     interest_match = re.search(
-        r"Interest acquired:\*\*\s*([\d]+)\%",
+        r"Interest acquired:\*\*\s*([\d]+(?:\.\d+)?)\%",
         text,
         re.IGNORECASE,
     )
-    if consideration_match is None or interest_match is None:
-        raise ValueError("acquisition note is missing consideration or ownership")
+    date_match = re.search(r"Completion date:\*\*\s*(\d{1,2} [A-Za-z]+ \d{4})", text)
+    if consideration_match is None or interest_match is None or date_match is None:
+        raise ValueError("acquisition note is missing consideration, ownership or completion date")
+    completion_date = datetime.strptime(date_match.group(1), "%d %B %Y").date()
+    sources = [
+        SourceRef("data/acquisition_note.md", text.count("\n", 0, match.start()) + 1)
+        for match in (date_match, interest_match, consideration_match)
+    ]
 
     def table_amount(label: str) -> Decimal:
         match = re.search(
-            rf"{re.escape(label)}\s*\|\s*([\d,]+)",
+            rf"{re.escape(label)}\s*\|\s*(?:\*\*)?([\d,]+)",
             text,
             re.IGNORECASE,
         )
         if match is None:
             raise ValueError(f"acquisition note is missing {label}")
+        sources.append(SourceRef("data/acquisition_note.md", text.count("\n", 0, match.start()) + 1))
         return Decimal(match.group(1).replace(",", ""))
 
     share_capital = table_amount("Equity share capital")
@@ -45,6 +53,7 @@ def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal]:
     pre_acquisition_profit = table_amount(
         "Profit for 1 April to 30 June 2024"
     )
+    reported_net_assets = table_amount("**Net assets at completion**")
     completion_net_assets = (
         share_capital + reserves + pre_acquisition_profit
     )
@@ -53,10 +62,13 @@ def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal]:
             consideration_match.group(1).replace(",", "")
         ),
         "ownership_pct": Decimal(interest_match.group(1)),
+        "completion_date": completion_date,
+        "source_refs": tuple(sources),
         "share_capital_inr": share_capital,
         "reserves_inr": reserves,
         "pre_acquisition_profit_inr": pre_acquisition_profit,
         "completion_net_assets_inr": completion_net_assets,
+        "completion_net_assets_reported_inr": reported_net_assets,
     }
 
 
@@ -132,6 +144,7 @@ def calculate_india_acquisition(
                     source=parent_record.source,
                     amount=difference,
                     currency="USD",
+                    blocking=True,
                 )
             )
     else:
@@ -196,7 +209,27 @@ def calculate_india_acquisition(
             accepted_india_journal_profit_effect -= record.balance
 
     post_acquisition_profit = monthly_h2_profit + accepted_india_journal_profit_effect
-    closing_net_assets = completion_net_assets_inr + post_acquisition_profit
+    expected_closing_net_assets = completion_net_assets_inr + post_acquisition_profit
+    closing_bs_records = [
+        r for r in adjusted_ledger
+        if r.entity_id == "IN" and r.group_code in bundle.group_accounts
+        and bundle.group_accounts[r.group_code].account_type in {"Asset", "Liability"}
+    ]
+    closing_net_assets = sum((r.balance for r in closing_bs_records), Decimal(0))
+    difference = closing_net_assets - expected_closing_net_assets
+    checks.append(ValidationCheck(
+        name="india_closing_net_assets_reconciliation", passed=difference == 0,
+        details=f"Adjusted India assets less liabilities {closing_net_assets} INR; completion plus H2 profit {expected_closing_net_assets} INR",
+        blocking=True,
+    ))
+    if difference:
+        issues.append(Issue(
+            issue_id="INDIA-CLOSING-NET-ASSETS-MISMATCH", classification="india_net_assets_mismatch",
+            message="Adjusted closing net assets do not reconcile to completion net assets plus H2 profit; resolve pre-acquisition journals or other equity movements before reporting",
+            source=SourceRef("data/tb_in.csv", record_id="closing net assets"),
+            amount=difference, currency="INR", blocking=True,
+            supporting_sources=tuple(r.source for r in closing_bs_records) + evidence["source_refs"],
+        ))
     nci_profit = post_acquisition_profit * nci_pct
     post_acquisition_profit_gbp = post_acquisition_profit / gbp_inr_h2
     nci_profit_gbp = nci_profit / gbp_inr_h2
@@ -249,7 +282,7 @@ def calculate_india_acquisition(
     checks.append(
         ValidationCheck(
             name="india_acquisition_elimination_balances",
-            passed=acquisition_journal_balance_gbp == 0,
+            passed=computed_gbp_equal(acquisition_journal_balance_gbp),
             details=(
                 "at the 1 July 2024 spot rate, completion net assets plus "
                 "goodwill equal consideration plus completion NCI; "
@@ -261,11 +294,8 @@ def calculate_india_acquisition(
     checks.append(
         ValidationCheck(
             name="india_nci_closing_rollforward",
-            passed=(
-                nci_completion_gbp
-                + nci_profit_gbp
-                + nci_translation_gbp
-                == nci_gbp
+            passed=computed_gbp_equal(
+                nci_completion_gbp + nci_profit_gbp + nci_translation_gbp, nci_gbp
             ),
             details=(
                 f"completion NCI {nci_completion_gbp} GBP; post-acquisition "
@@ -278,10 +308,8 @@ def calculate_india_acquisition(
     checks.append(
         ValidationCheck(
             name="india_translation_attribution",
-            passed=(
-                parent_net_assets_translation_gbp
-                + nci_translation_gbp
-                == net_assets_translation_gbp
+            passed=computed_gbp_equal(
+                parent_net_assets_translation_gbp + nci_translation_gbp, net_assets_translation_gbp
             ),
             details=(
                 f"net-assets translation {net_assets_translation_gbp} GBP "
@@ -308,6 +336,10 @@ def calculate_india_acquisition(
                 ),
                 amount=accepted_india_journal_profit_effect,
                 currency="INR",
+                supporting_sources=tuple(r.source for r in adjusted_ledger
+                    if r.entity_id == "IN" and r.journal_id in india_h2_journal_ids
+                    and r.group_code in bundle.group_accounts
+                    and bundle.group_accounts[r.group_code].statement == "PL"),
             )
         )
 

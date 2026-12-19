@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from nwg_consolidation.acquisition import calculate_india_acquisition
-from nwg_consolidation.fx import get_gbp_cross_rate, translate_local_to_gbp
+from nwg_consolidation.fx import computed_gbp_equal, gbp_rate_sources, get_gbp_cross_rate, translate_local_to_gbp
 from nwg_consolidation.intercompany import reconcile_intercompany
 from nwg_consolidation.models import (
     ConsolidatedRecord,
@@ -20,6 +20,17 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     records: list[ConsolidatedRecord] = []
     issues: list[Issue] = []
     checks: list[ValidationCheck] = []
+    journals_by_id = {journal.journal_id: journal for journal in bundle.journals}
+
+    def ledger_sources(record, rate_type):
+        mapping = bundle.mappings.get(record.entity_id, {}).get(record.account_code)
+        entity_source = bundle.entities[record.entity_id].source
+        return tuple(dict.fromkeys((
+            record.source,
+            *((mapping.source,) if mapping else ()),
+            *((entity_source,) if entity_source else ()),
+            *gbp_rate_sources(bundle, record.currency, rate_type),
+        )))
 
     for record in phase1_adjusted_ledger:
         group_code = record.group_code
@@ -33,6 +44,47 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             and account.statement == "BS"
             and group_code in {"3100", "3200", "3300", "3400"}
         ):
+            # Opening group equity is historical. Only supported FY2024 parent
+            # equity journals are additions to it, never translated closing raw equity.
+            if record.journal_id is not None:
+                journal = journals_by_id[record.journal_id]
+                supported = (
+                    record.entity_id == "US" and group_code in {"3100", "3200"}
+                )
+                historical_rates = [r for r in bundle.fx_rates
+                    if (r.base_currency, r.quote_currency) == ("GBP", record.currency)
+                    and r.rate_type in {"spot", "closing", "opening"}
+                    and r.as_of == journal.journal_date.isoformat()]
+                if supported and historical_rates and len({r.rate for r in historical_rates}) == 1:
+                    rate = historical_rates[0].rate
+                    records.append(ConsolidatedRecord(
+                        entity_id=record.entity_id, local_account_code=record.account_code,
+                        local_account_name=record.account_name, group_account=group_code,
+                        account_name=account.account_name, statement="BS",
+                        local_currency=record.currency, local_amount=record.balance,
+                        gbp_amount=record.balance / rate, rate=rate,
+                        rate_type=f"historical transaction date {journal.journal_date}",
+                        source=record.source, adjustment=f"parent equity movement: {record.journal_id}",
+                        supporting_sources=tuple(dict.fromkeys((
+                            *ledger_sources(record, "historical"),
+                            *(r.source for r in historical_rates),
+                        ))),
+                    ))
+                else:
+                    explanation = (
+                        "No unique supplied transaction-date GBP rate for parent equity movement"
+                        if supported else "Direct equity journal requires unsupported consolidation/ownership evidence"
+                    )
+                    issue = Issue(
+                        issue_id=f"EQUITY-MOVEMENT-{record.journal_id}-{record.journal_line}",
+                        classification="equity_movement_missing_evidence",
+                        message=f"{explanation}; {record.journal_id}, group account {group_code}",
+                        source=record.source, amount=record.balance, currency=record.currency,
+                        blocking=True, supporting_sources=(SourceRef("data/fx_rates.csv"),),
+                    )
+                    issues.append(issue)
+                    checks.append(ValidationCheck(
+                        name=issue.issue_id, passed=False, details=issue.message, blocking=True))
             continue
         if account.statement == "PL":
             rate_type = "average" if record.entity_id == "US" else "h2_average"
@@ -112,8 +164,11 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     source=record.source,
                     amount=record.balance,
                     currency=record.currency,
+                    blocking=True,
                 )
             )
+            checks.append(ValidationCheck(
+                name=issues[-1].issue_id, passed=False, details=issues[-1].message, blocking=True))
             continue
 
         records.append(
@@ -131,6 +186,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate_type=rate_type,
                 source=record.source,
                 adjustment=record.journal_id,
+                supporting_sources=ledger_sources(record, rate_type),
             )
         )
 
@@ -189,8 +245,11 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     source=monthly.source,
                     amount=monthly.balance,
                     currency="INR",
+                    blocking=True,
                 )
             )
+            checks.append(ValidationCheck(
+                name=issues[-1].issue_id, passed=False, details=issues[-1].message, blocking=True))
             continue
         gbp_amount, rate = translated
         records.append(
@@ -207,6 +266,11 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate=rate,
                 rate_type="h2_average",
                 source=monthly.source,
+                supporting_sources=tuple(dict.fromkeys((
+                    monthly.source, mapping.source, *bundle.acquisition_evidence["source_refs"],
+                    *((bundle.entities["IN"].source,) if bundle.entities["IN"].source else ()),
+                    *gbp_rate_sources(bundle, "INR", "h2_average"),
+                ))),
             )
         )
 
@@ -239,8 +303,11 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     source=record.source,
                     amount=record.balance,
                     currency=record.currency,
+                    blocking=True,
                 )
             )
+            checks.append(ValidationCheck(
+                name=issues[-1].issue_id, passed=False, details=issues[-1].message, blocking=True))
             continue
         gbp_amount, rate = translated
         records.append(
@@ -258,12 +325,14 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate_type="h2_average journal",
                 source=record.source,
                 adjustment=record.journal_id,
+                supporting_sources=(*ledger_sources(record, "h2_average"), *bundle.acquisition_evidence["source_refs"]),
             )
         )
 
-    intercompany, intercompany_issues, intercompany_checks = reconcile_intercompany(bundle)
+    intercompany, intercompany_issues, intercompany_checks = reconcile_intercompany(bundle, phase1_adjusted_ledger)
     issues.extend(intercompany_issues)
     checks.extend(intercompany_checks)
+    ic_valid = not any(not c.passed and c.blocking for c in intercompany_checks)
 
     # UK USD payable: remeasure the supplied transaction amount at closing.
     uk_payable = next(
@@ -276,7 +345,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         None,
     )
     closing_gbp_usd = get_gbp_cross_rate(bundle, "USD", "closing")
-    if uk_payable is not None and closing_gbp_usd is not None:
+    if ic_valid and uk_payable is not None and closing_gbp_usd is not None:
         if intercompany.remeasurement_gbp != 0:
             records.append(
                 ConsolidatedRecord(
@@ -293,6 +362,9 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     rate_type="closing remeasurement",
                     source=uk_payable.source,
                     adjustment="UK USD payable remeasurement",
+                    supporting_sources=(*ledger_sources(uk_payable, "local GBP"),
+                        *gbp_rate_sources(bundle, "USD", "closing"),
+                        *(r.source for r in bundle.intercompany if r.reporting_entity == "UK")),
                 )
             )
             records.append(
@@ -310,6 +382,9 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     rate_type="closing remeasurement",
                     source=uk_payable.source,
                     adjustment="UK USD payable remeasurement",
+                    supporting_sources=(*ledger_sources(uk_payable, "local GBP"),
+                        *gbp_rate_sources(bundle, "USD", "closing"),
+                        *(r.source for r in bundle.intercompany if r.reporting_entity == "UK")),
                 )
             )
         checks.append(
@@ -324,7 +399,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 blocking=False,
             )
         )
-    else:
+    elif ic_valid:
         issues.append(
             Issue(
                 issue_id="UK-USD-PAYABLE-RATE",
@@ -337,7 +412,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             )
         )
 
-    # SGD is deliberately left unremeasured without a GBP/SGD closing rate.
+    # Remeasure the SGD monetary item only if a supported closing rate exists.
     sgd = next(
         (
             record
@@ -348,23 +423,64 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         None,
     )
     if sgd is not None:
-        sgd_issue = Issue(
-            issue_id="UK-SGD-CLOSING-RATE",
-            classification="missing_evidence",
-            message="GBP/SGD closing rate is absent; SGD cash is not retranslated",
-            source=sgd.source,
-            amount=Decimal(dict(sgd.original_values).get("txn_amount", "0")),
-            currency="SGD",
-        )
-        issues.append(sgd_issue)
-        checks.append(
-            ValidationCheck(
-                name="uk_sgd_closing",
-                passed=False,
-                details="GBP/SGD closing rate absent",
-                blocking=False,
+        sgd_amount = Decimal(dict(sgd.original_values).get("txn_amount", "0"))
+        sgd_rate = get_gbp_cross_rate(bundle, "SGD", "closing")
+        if sgd_rate is None:
+            sgd_issue = Issue(
+                issue_id="UK-SGD-CLOSING-RATE",
+                classification="missing_evidence",
+                message="GBP/SGD closing rate is absent; SGD cash is not retranslated",
+                source=sgd.source,
+                amount=sgd_amount,
+                currency="SGD",
             )
-        )
+            issues.append(sgd_issue)
+            checks.append(
+                ValidationCheck(
+                    name="uk_sgd_closing",
+                    passed=False,
+                    details="GBP/SGD closing rate absent",
+                    blocking=False,
+                )
+            )
+        else:
+            if sgd_rate <= 0:
+                raise ValueError("GBP/SGD closing rate must be positive")
+            closing_cash = sgd_amount / sgd_rate
+            difference = closing_cash - sgd.balance
+            rate_sources = gbp_rate_sources(bundle, "SGD", "closing")
+            if difference != 0:
+                for local_code, group_code, amount in (
+                    ("1210", "1100", difference),
+                    ("7300", "7300", -difference),
+                ):
+                    account = bundle.group_accounts[group_code]
+                    records.append(
+                        ConsolidatedRecord(
+                            entity_id="UK",
+                            local_account_code=local_code,
+                            local_account_name=account.account_name,
+                            group_account=group_code,
+                            account_name=account.account_name,
+                            statement=account.statement,
+                            local_currency="GBP",
+                            local_amount=amount,
+                            gbp_amount=amount,
+                            rate=Decimal("1"),
+                            rate_type="closing remeasurement",
+                            source=sgd.source,
+                            adjustment="UK SGD cash remeasurement",
+                            supporting_sources=(*ledger_sources(sgd, "local GBP"), *rate_sources),
+                        )
+                    )
+            checks.append(
+                ValidationCheck(
+                    name="uk_sgd_closing",
+                    passed=True,
+                    details=f"SGD cash {sgd_amount} / {sgd_rate} = {closing_cash} GBP",
+                    blocking=False,
+                )
+            )
 
     closing_gbp_usd = get_gbp_cross_rate(bundle, "USD", "closing")
     average_gbp_usd = get_gbp_cross_rate(bundle, "USD", "average")
@@ -372,9 +488,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         record for record in bundle.intercompany
         if record.reporting_entity == "UK"
     ]
-    matched_uk_refs = {
-        record.doc_ref for record in uk_ic_records
-    }
+    matched_uk_refs = set(intercompany.matched_refs) if ic_valid else set()
     matched_us_records = [
         record for record in bundle.intercompany
         if record.reporting_entity == "US"
@@ -389,6 +503,12 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     ]
     matched_us_sources = tuple(record.source for record in matched_us_records)
     matched_uk_sources = tuple(record.source for record in matched_uk_records)
+
+    def ic_ledger_sources(entity, code):
+        return tuple(r.source for r in phase1_adjusted_ledger
+                     if r.entity_id == entity and r.group_code == code)
+    closing_sources = gbp_rate_sources(bundle, "USD", "closing")
+    average_sources = gbp_rate_sources(bundle, "USD", "average")
     if closing_gbp_usd is not None and matched_us_records:
         source = matched_us_records[0].source
         matched_receivable_gbp = intercompany.matched_usd / closing_gbp_usd
@@ -411,7 +531,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate_type="closing elimination",
                 source=source,
                 adjustment="matched intercompany balance elimination",
-                supporting_sources=matched_us_sources,
+                supporting_sources=(*matched_us_sources, *matched_uk_sources, *ic_ledger_sources("US", "1250"), *closing_sources),
             )
         )
         records.append(
@@ -427,15 +547,15 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 gbp_amount=matched_payable_gbp,
                 rate=Decimal("1"),
                 rate_type="remeasured elimination",
-                source=source,
+                source=matched_uk_records[0].source,
                 adjustment="matched intercompany balance elimination",
-                supporting_sources=matched_uk_sources,
+                supporting_sources=(*matched_uk_sources, *matched_us_sources, *ic_ledger_sources("UK", "2150"), *closing_sources),
             )
         )
         checks.append(
             ValidationCheck(
                 name="matched_intercompany_balance_elimination",
-                passed=(matched_receivable_gbp == matched_payable_gbp),
+                passed=computed_gbp_equal(matched_receivable_gbp, matched_payable_gbp),
                 details=(
                     f"matched US receivable {matched_receivable_gbp} GBP; "
                     f"matched UK payable {matched_payable_gbp} GBP; unmatched "
@@ -467,7 +587,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate_type="average elimination",
                 source=source,
                 adjustment="matched intercompany P&L elimination",
-                supporting_sources=matched_us_sources,
+                supporting_sources=(*matched_us_sources, *matched_uk_sources, *ic_ledger_sources("US", "4200"), *average_sources),
             )
         )
         records.append(
@@ -483,9 +603,9 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 gbp_amount=-uk_fee_gbp,
                 rate=Decimal("1"),
                 rate_type="booked elimination",
-                source=source,
+                source=matched_uk_records[0].source,
                 adjustment="matched intercompany P&L elimination",
-                supporting_sources=matched_uk_sources,
+                supporting_sources=(*matched_uk_sources, *matched_us_sources, *ic_ledger_sources("UK", "6300"), *average_sources),
             )
         )
         records.append(
@@ -506,13 +626,15 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 supporting_sources=(
                     *matched_us_sources,
                     *matched_uk_sources,
+                    *ic_ledger_sources("US", "4200"), *ic_ledger_sources("UK", "6300"),
+                    *average_sources,
                 ),
             )
         )
         checks.append(
             ValidationCheck(
                 name="matched_intercompany_pnl_residual",
-                passed=(us_fee_gbp - uk_fee_gbp - residual_gbp == 0),
+                passed=computed_gbp_equal(us_fee_gbp - uk_fee_gbp - residual_gbp),
                 details=(
                     f"matched P&L FX residual {residual_gbp} GBP; "
                     "the 7300 elimination balances the matched entry"
@@ -546,17 +668,15 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     )
     acquisition_support = (
         acquisition_source,
+        *evidence["source_refs"],
+        *((bundle.entities["IN"].source,) if bundle.entities["IN"].source else ()),
         india_share_capital.source,
         india_reserves.source,
-        *(
-            rate.source
-            for rate in bundle.fx_rates
-            if rate.rate_type in {"spot", "closing", "h2_average"}
-            and (
-                rate.base_currency in {"GBP", "USD"}
-                or rate.quote_currency == "INR"
-            )
-        ),
+        us_india_investment.source,
+        *gbp_rate_sources(bundle, "INR", "spot"),
+        *gbp_rate_sources(bundle, "INR", "closing"),
+        *(rate.source for rate in bundle.fx_rates if
+          (rate.base_currency, rate.quote_currency, rate.rate_type) == ("USD", "INR", "spot")),
     )
     pre_acquisition_monthly_sources = tuple(
         amount.source
@@ -578,6 +698,10 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         *acquisition_support,
         *h2_monthly_sources,
         *accepted_india_journal_sources,
+        *gbp_rate_sources(bundle, "INR", "h2_average"),
+        *(r.source for r in phase1_adjusted_ledger if r.entity_id == "IN"
+          and r.group_code in bundle.group_accounts
+          and bundle.group_accounts[r.group_code].account_type in {"Asset", "Liability"}),
     )
     pre_acquisition_profit = evidence["pre_acquisition_profit_inr"]
     spot_gbp_inr = get_gbp_cross_rate(bundle, "INR", "spot")
@@ -600,7 +724,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             rate_type="acquisition spot",
             source=acquisition_source,
             adjustment="acquisition pre-acquisition equity",
-            supporting_sources=pre_acquisition_monthly_sources,
+            supporting_sources=(*evidence["source_refs"], *pre_acquisition_monthly_sources, *gbp_rate_sources(bundle, "INR", "spot")),
         )
     )
     records.extend(
@@ -621,7 +745,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 adjustment="India acquisition equity elimination",
                 supporting_sources=(
                     acquisition_source,
-                    india_share_capital.source,
+                    india_share_capital.source, *evidence["source_refs"], *gbp_rate_sources(bundle, "INR", "spot"),
                 ),
             ),
             ConsolidatedRecord(
@@ -645,7 +769,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 supporting_sources=(
                     acquisition_source,
                     india_reserves.source,
-                    *pre_acquisition_monthly_sources,
+                    *pre_acquisition_monthly_sources, *evidence["source_refs"], *gbp_rate_sources(bundle, "INR", "spot"),
                 ),
             ),
             ConsolidatedRecord(
@@ -664,7 +788,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 adjustment="India acquisition investment elimination",
                 supporting_sources=(
                     acquisition_source,
-                    us_india_investment.source,
+                    us_india_investment.source, *evidence["source_refs"],
+                    *gbp_rate_sources(bundle, "USD", "closing"), *gbp_rate_sources(bundle, "INR", "spot"),
                 ),
             ),
         )
@@ -838,7 +963,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     checks.append(
         ValidationCheck(
             name="external_revenue_reconciles_to_ledger",
-            passed=source_external_revenue == consolidated_external_revenue,
+            passed=computed_gbp_equal(source_external_revenue, consolidated_external_revenue),
             details=(
                 f"source-derived external revenue account 4100 "
                 f"{-source_external_revenue} GBP; consolidated ledger "

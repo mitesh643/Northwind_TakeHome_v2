@@ -53,7 +53,7 @@ All financial outputs are generated in the `output/` directory.
 | `changes_in_equity.json` | Changes in group equity |
 | `eliminations.csv` | Consolidation and elimination entries |
 | `issues.json` | Identified accounting and data issues |
-| `control_figures_ABC.json` | Financial control figures |
+| `control_figures_mp.json` | Financial control figures |
 
 ## Optional Live LLM Review
 
@@ -77,16 +77,25 @@ Successful live-provider execution has not been confirmed.
 
 ```bash
 python -m pytest
-python -m compileall -q nwg_consolidation tests
+python -m compileall -q nwg_consolidation tests scripts
+python scripts/verify_financials.py data output
+python scripts/audit_mutations.py .
 ```
 
-The default workflow has been verified from a fresh repository clone.
+The corrected uploaded project was verified offline using the original, unchanged input bundle.
 
-- 54 automated tests passed.
-- 35 runtime validation checks passed.
+- 79 automated tests passed (22 added regression tests).
+- 40 runtime validation checks passed.
 - 7 non-blocking validation findings.
 - 0 blocking validation findings.
 - All seven financial output files generated.
+- 53 independent financial comparisons passed.
+- 19 before/after input-change scenarios were executed on temporary copies.
+- All 15 original input-file SHA-256 hashes were preserved.
+
+Run the pipeline before the independent calculation script. The latter verifies the original bundle, not hypothetical inputs. The mutation script generates its own copies and does not alter `data/`. See `VALIDATION.md` and `verification/` for reproducible evidence.
+
+Blocking input or accounting conflicts prevent publication of financial reports. Phase 3 exits nonzero, writes structured `issues.json`, and removes stale official reports from the selected output directory. Non-blocking missing evidence remains explicitly disclosed. The consolidated ledger includes source record IDs and supporting references; elimination stages distinguish amounts posted to the closing ledger from acquisition-date references.
 
 ## Accounting Limitations
 
@@ -99,6 +108,8 @@ The consolidated trial balance retains an unresolved difference of GBP 1,107,945
 ### ChatGPT
 
 - [Main assignment conversation](https://chatgpt.com/share/6b262e72-b434-83ee-bb32-9bf3f375c74c)
+
+- [Additional ChatGPT review and corrections](https://chatgpt.com/share/6b26ee5b-8730-83e8-a510-b253fa8e50be)
 
 ### GitHub Copilot
 

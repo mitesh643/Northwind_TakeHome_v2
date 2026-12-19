@@ -6,3 +6,6 @@ __pycache__/
 .env
 .env.*
 chat.json
+
+northwind_audit_*/
+pytest-of-*/

@@ -90,8 +90,8 @@
       "account_code": "3100",
       "account_name": "Share capital",
       "amount_gbp": 1250000.0,
-      "basis": "historical opening group balance",
-      "reason": "Uses the supplied opening group share capital; subsidiary share capital is not added to parent share capital."
+      "basis": "historical opening group balance plus supported parent capital movements",
+      "reason": "Uses the supplied opening group share capital and supported parent movements; subsidiary share capital is not added to parent share capital."
     },
     {
       "account_code": "3200",

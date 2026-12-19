@@ -35,9 +35,10 @@ rows retain all supporting source rows, not just the first invoice in a group.
 
 Acquisition evidence is read from `acquisition_note.md`, including
 consideration, ownership, share capital, reserves and pre-acquisition profit.
-Closing India net assets use completion net assets plus monthly H2 profit and
-accepted, in-period H2 India journals on any mapped P&L account. NCI profit and
-closing NCI are separate calculations.
+Closing India net assets are independently calculated from adjusted assets less
+liabilities. They are reconciled to completion net assets plus monthly H2 profit
+and accepted H2 P&L journals. A mismatch blocks financial publication rather
+than producing unsupported NCI. NCI profit and closing NCI are separate calculations.
 
 Consolidated India P&L is built from July-December monthly records and accepted
 in-period P&L journals, translated at the H2 average rate. Intercompany income
@@ -51,6 +52,30 @@ elimination includes a balancing 7300 exchange entry. Balance reconciliation
 residual and the full-population P&L difference are preserved separately.
 The balance sheet includes the translation-reserve line as indeterminate rather
 than omitting the required account when its closing amount cannot be supported.
+
+## Input changes and financial publication
+
+Every required India P&L account must have one record for each month; the monthly
+totals and pre-acquisition profit must reconcile. Mapping corrections require
+unambiguous source evidence. A clearly incompatible or missing mapping blocks
+publication. Master ownership/date must agree with the acquisition note; the
+current acquisition period is supported only by the supplied July–December inputs
+and rates. Required FX rates must be positive, unique and present; the optional
+SGD closing rate is still handled separately. Intercompany counterparties, invoice
+details and recorded balances must reconcile before elimination.
+
+Parent share-capital and direct retained-earnings movements are tracked from
+accepted journals, using supported transaction-date FX evidence rather than
+silently retaining opening values. Closing retained earnings remain null where
+their full movement is unsupported.
+
+Critical findings are deterministic, with a nonzero Phase 3 exit and structured
+issue records; stale official financial reports are removed in that output
+directory. Raw inputs are never modified. Rejected journal lines include their
+source reference, amount and reason in the issues report. Ledger source IDs and
+supporting references connect posted amounts to the original file rows, maps and
+rates; elimination stages separate actual closing-ledger entries from historical
+acquisition references.
 
 ## Deterministic boundary
 
@@ -74,7 +99,7 @@ provider label and excludes credentials and the configured endpoint.
 
 The suite reports but does not guess:
 
-- GBP/SGD closing rate.
+- GBP/SGD closing rate, when absent from the source bundle.
 - The $10,160 US-only December intercompany invoice, which is not assumed to be
   in transit without receiving-side evidence.
 - UK acquisition and historical investment elimination.
@@ -87,3 +112,21 @@ The pipeline uses `Decimal`, explicit signs and final rounding. Source files are
 read-only. No database or framework is required. Offline execution works without
 an API key. Outputs are regenerated from the same ledger and can be rerun with
 the same inputs for byte-comparable financial data.
+
+## Proposed full-product agent topology
+
+I would use one workflow orchestrator coordinating deterministic ingestion, validation, consolidation and reporting tools. A bounded exception-review agent would assist with ambiguous mappings, missing evidence and accounting discrepancies.
+
+The workflow would be:
+
+1. Ingest and preserve source data.
+2. Validate inputs and accounting evidence.
+3. Execute deterministic consolidation.
+4. Independently reconcile the calculated figures.
+5. Route unresolved exceptions to the review agent or a human reviewer.
+6. Rerun affected calculations after approved corrections.
+7. Publish validated or explicitly partial reports with complete source lineage.
+
+The LLM cannot modify financial amounts, authorize journals or override failed validation checks. Human approvals and corrected evidence would be recorded in a persistent audit trail.
+
+This topology keeps financial accountability clear and avoids unnecessary coordination between multiple autonomous agents. The current prototype implements the deterministic pipeline and optional advisory review; persistent approval workflows are proposed future capabilities.

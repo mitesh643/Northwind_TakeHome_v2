@@ -21,7 +21,9 @@
   source row are reported. This supports correcting UK 2310 “Deferred income”
   from group 4100 to group 2300 using both account names; it does not rely on an
   inferred financial amount.
-- Missing or invalid account mappings are reported and are not guessed.
+- Missing or invalid account mappings are reported and are not guessed. Clearly
+  incompatible mappings that cannot be resolved by unambiguous source evidence
+  block financial publication.
 
 ## Journal disposition convention
 
@@ -62,8 +64,9 @@ disposition.
   same type. No average or closing substitute is used for a missing rate.
 - The $629,840 matched UK USD payable is remeasured at the GBP/USD closing rate;
   the resulting FX difference is recorded in group account 7300.
-- The GBP/SGD closing rate is absent, so the SGD cash balance is preserved at
-  its source book value and is not retranslated.
+- When the GBP/SGD closing rate is absent, SGD cash is preserved at its source
+  book value with an explicit finding. When a valid supplied rate is present,
+  it is used (retaining the earlier SGD fix).
 - The $10,160 US-only invoice is reported as unresolved. Its 31 December invoice
   date does not prove UK receipt or year-end transit, so no UK payable, expense,
   or unmatched-amount elimination is posted.
@@ -80,10 +83,10 @@ disposition.
   closing NCI use their supported closing-rate balances. India share capital
   and reserves are translated at the acquisition historical rate and fully
   eliminated rather than added to group share capital.
-- `eliminations.csv` presents the balanced 1 July acquisition-date entry.
-  Closing goodwill/NCI and supported translation/profit movements remain
-  separately traceable in the consolidated ledger and equity roll-forward,
-  rather than being duplicated as another acquisition-date journal.
+- `eliminations.csv` distinguishes closing-ledger postings from the balanced
+  1 July acquisition-date reference via its entry stage. The stages must not
+  be added together. Closing goodwill/NCI and supported translation/profit
+  movements are traceable to original sources.
 - India post-acquisition profit uses July-December monthly P&L plus accepted
   India H2 journal effects. Closing NCI carries a credit (negative ledger)
   sign. The supported India net-asset and goodwill translation movements are
@@ -123,6 +126,23 @@ disposition.
 7. **Remaining nulls:** missing GBP/SGD closing, UK historical acquisition,
    unresolved intercompany cutoff, held journal evidence and unavailable
    equity/CTA data remain indeterminate and are explained in `issues.json`.
+
+## Clarifications after defects 3–12 verification
+
+These refine the existing decisions, without changing the original input data.
+
+- Require consistent monthly coverage, acquisition evidence and counterpart
+  invoices/balances before posting. Do not guess missing or conflicting data.
+- Derive closing NCI from adjusted closing assets less liabilities and check
+  its independent completion-to-closing roll-forward.
+- Use a GBP 0.000000000001 tolerance only for computed GBP identities affected
+  by Decimal division; raw TB and journal balance checks remain exact.
+- Stop publication on missing mandatory FX evidence; retain the explicit SGD
+  partial-report treatment and the previously fixed complete-match case.
+- Translate supported parent direct-equity movements at the transaction-date
+  rate; do not invent a rate or calculate unsupported closing retained earnings.
+- Retain journal rejection evidence and source lineage; no new balancing plug
+  is introduced.
 
 ## Decision register
 

@@ -346,3 +346,66 @@ construction conversations.
 - No final code commit, remote, GitHub repository or push has been made. The
   working-tree changes and sanitized transcript are awaiting user review and
   approval.
+
+
+## Final robustness verification
+
+- Corrected the control figures filename to control_figures_mp.json.
+- Fixed SGD closing-rate handling when a supported rate is supplied.
+- Fixed intercompany reporting when a missing invoice is resolved or its reference changes.
+- Added three regression tests covering these changed-input scenarios.
+- Full automated test suite: 57 passed.
+- Runtime validation: 35 passed, 7 findings, 0 blocking.
+- All seven financial outputs were generated, with original financial values unchanged.
+- Original input data remains unchanged. Existing accounting limitations remain documented.
+
+## Defects 3–12 — latest uploaded project, 20 December 2026
+
+Verified the supplied 57-test version before editing. Reproduced the remaining
+defects against that version, retained its SGD and missing-invoice corrections,
+then applied targeted fixes in three batches. The following refers to actual
+temporary input mutations, not altered assignment data.
+
+| Defect | Reproduction before | Verified correction |
+| --- | --- | --- |
+| 3 Mapping | Missing UK sales mapping or mapping Sales to 6500 reduced reported revenue by GBP 9.85m | Structured blocking findings; no financial reports |
+| 4 Monthly validation | Duplicated June and omitted December changed reported revenue to GBP 27,571,867.70 | Duplicate/missing month and reconciliation checks block |
+| 5 Closing NCI | Moving JE-012 to June changed reported closing NCI despite unchanged adjusted closing assets | Closing assets less liabilities and roll-forward must agree |
+| 6 Intercompany | Wrong counterparty or GBP 50,000 invoice increase inconsistent with TB was accepted | Counterparty, invoice and ledger reconciliation checks block unsupported elimination |
+| 7 Acquisition evidence | Master ownership/date changed without changing completion note | Conflicting ownership or date blocks; consistent changed ownership recalculates |
+| 8 Decimal precision | Valid rate 1.2646 produced a GBP 1E-21 identity difference and failed | Computed GBP identity tolerance only; valid calculation succeeds |
+| 9 FX error handling | Missing required INR H2 rate or FX file produced uncontrolled error/no useful issue output | Structured blocking issue, nonzero exit and no stale financial reports |
+| 10 Parent equity | USD 125,300 share issue at closing increased cash but not group share capital | Share capital increases GBP 100,000; supported direct RE movement disclosed |
+| 11 Lineage | Aggregated postings omitted supporting rows and actual closing adjustments | Ledger source IDs, multiple source refs, explicit elimination stages |
+| 12 Journal issues | Rejected invalid debit/credit lines did not produce issue records | Line-level reasons and amounts recorded; no posting |
+
+Actual logs and source references are in `verification/before_fixes.txt`,
+`verification/after_fixes.txt`, `verification/lineage_evidence.txt`,
+`verification/baseline_cli.txt`, `verification/independent_calculations.txt`
+and `verification/source_sha256.txt`. The mutation harness can be rerun with
+`python scripts/audit_mutations.py .` and works on temporary data copies.
+
+Final offline verification: 79 automated tests (22 added), 40 runtime checks
+passed, 7 non-blocking findings, 0 blocking findings, 7 financial outputs,
+14 posted / 2 rejected / 4 held journals, 150 consolidated ledger records.
+Compilation succeeded. All 15 original input file bytes match the uploaded
+archive. The independent script does not import the project implementation;
+53 original-bundle reported values were independently compared. Run
+`python scripts/verify_financials.py data output` after generating outputs.
+
+Key original-bundle calculations remain unchanged:
+
+- External revenue GBP 28,301,607.81.
+- Closing India net assets INR 710,800,000; closing NCI GBP 1,325,107.53;
+  NCI share of profit GBP 60,858.06.
+- Closing goodwill GBP 1,375,815.07.
+- Intercompany original difference GBP 20,066.42, supported remeasurement GBP
+  11,957.88 and unresolved residual GBP 8,108.54.
+- Unresolved consolidated TB difference GBP 1,107,945.62 is retained; no plug.
+  Unsupported control values and full closing equity remain indeterminate.
+
+The original bundle remains a partial consolidation: the SGD rate, UK historical
+acquisition and unsupported equity/cutoff evidence are still missing. Live LLM
+execution and remote repository state were not verified in this session.
+A full transcript export of this additional contributing AI session must be
+added to the submission by the user; the runtime JSON is not a substitute.

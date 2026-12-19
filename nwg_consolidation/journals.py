@@ -87,6 +87,9 @@ def review_journals(
         if currency is None:
             disposition = Disposition.REJECT
             reasons.append("journal entity is not in the entity master")
+            issues.append(_issue("unknown_journal_entity",
+                f"{journal.journal_id} has unknown entity {journal.entity_id}",
+                journal.source, amount=total_debit, currency=currency_code))
         elif not (_FY_START <= journal.journal_date <= _FY_END):
             disposition = Disposition.REJECT
             reasons.append("date is outside FY2024")
@@ -95,7 +98,7 @@ def review_journals(
                     "journal_outside_reporting_period",
                     f"{journal.journal_id} is dated {journal.journal_date.isoformat()}",
                     journal.source,
-                    currency=currency_code,
+                    amount=total_debit, currency=currency_code,
                 )
             )
         elif any(
@@ -106,7 +109,15 @@ def review_journals(
             for line in journal.lines
         ):
             disposition = Disposition.REJECT
-            reasons.append("journal line has a negative or two-sided amount")
+            reasons.append("journal line has a negative, zero or two-sided amount")
+            for line in journal.lines:
+                if (line.debit < 0 or line.credit < 0 or
+                    (line.debit != 0 and line.credit != 0) or
+                    (line.debit == 0 and line.credit == 0)):
+                    issues.append(_issue("invalid_journal_line",
+                        f"{journal.journal_id} line {line.line_number}: debit {line.debit}, credit {line.credit}",
+                        SourceRef(journal.source.file, row=line.line_number, record_id=journal.journal_id),
+                        amount=abs(line.debit) + abs(line.credit), currency=currency_code))
         elif total_debit != total_credit:
             disposition = Disposition.REJECT
             reasons.append("debits do not equal credits")
@@ -122,6 +133,9 @@ def review_journals(
         elif not journal.lines:
             disposition = Disposition.REJECT
             reasons.append("journal has no lines")
+            issues.append(_issue("empty_journal",
+                f"{journal.journal_id} has no lines", journal.source,
+                amount=Decimal(0), currency=currency_code))
         elif journal.journal_id in duplicate_ids:
             disposition = Disposition.HOLD
             reasons.append("exact duplicate journal fingerprint; hold the whole cluster")
@@ -152,7 +166,7 @@ def review_journals(
                         f"{journal.journal_id} has unmapped account(s): "
                         + ", ".join(sorted(set(invalid_accounts))),
                         journal.source,
-                        currency=currency_code,
+                        amount=total_debit, currency=currency_code,
                     )
                 )
             else:
