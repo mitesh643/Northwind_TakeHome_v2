@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from nwg_consolidation.acquisition import calculate_india_acquisition
 from nwg_consolidation.fx import get_gbp_cross_rate, translate_local_to_gbp
@@ -10,6 +10,7 @@ from nwg_consolidation.models import (
     ConsolidatedRecord,
     Issue,
     Phase2Result,
+    SourceRef,
     ValidationCheck,
 )
 from nwg_consolidation.uk_history import review_uk_history
@@ -26,6 +27,12 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             continue
         account = bundle.group_accounts[group_code]
         if record.entity_id == "IN" and account.statement == "PL":
+            continue
+        if (
+            record.entity_id in {"US", "UK"}
+            and account.statement == "BS"
+            and group_code in {"3100", "3200", "3300", "3400"}
+        ):
             continue
         if account.statement == "PL":
             rate_type = "average" if record.entity_id == "US" else "h2_average"
@@ -45,6 +52,23 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     rate = None
                 else:
                     gbp_amount, rate = translated
+        elif (
+            record.entity_id == "IN"
+            and account.statement == "BS"
+            and group_code in {"3100", "3200"}
+        ):
+            rate_type = "spot"
+            translated = translate_local_to_gbp(
+                bundle,
+                record.currency,
+                record.balance,
+                rate_type,
+            )
+            if translated is None:
+                gbp_amount = None
+                rate = None
+            else:
+                gbp_amount, rate = translated
         elif record.entity_id == "IN" and account.statement == "BS":
             rate_type = "closing"
             translated = translate_local_to_gbp(
@@ -107,6 +131,26 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate_type=rate_type,
                 source=record.source,
                 adjustment=record.journal_id,
+            )
+        )
+
+    for opening in bundle.prior_year_group:
+        opening_balance = -opening.amount_gbp
+        records.append(
+            ConsolidatedRecord(
+                entity_id="GROUP",
+                local_account_code=opening.group_account,
+                local_account_name=opening.account_name,
+                group_account=opening.group_account,
+                account_name=opening.account_name,
+                statement="BS",
+                local_currency="GBP",
+                local_amount=opening_balance,
+                gbp_amount=opening_balance,
+                rate=Decimal("1"),
+                rate_type="historical opening group equity",
+                source=opening.source,
+                adjustment="opening group equity",
             )
         )
 
@@ -268,70 +312,18 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                     adjustment="UK USD payable remeasurement",
                 )
             )
-        if intercompany.transit_gbp != 0:
-            records.append(
-                ConsolidatedRecord(
-                    entity_id="UK",
-                    local_account_code="2150",
-                    local_account_name="Due to Northwind Inc",
-                    group_account="2150",
-                    account_name="Intercompany payables",
-                    statement="BS",
-                    local_currency="GBP",
-                    local_amount=-intercompany.transit_gbp,
-                    gbp_amount=-intercompany.transit_gbp,
-                    rate=Decimal("1"),
-                    rate_type="closing transit invoice",
-                    source=next(
-                        record.source
-                        for record in bundle.intercompany
-                        if record.reporting_entity == "US"
-                        and record.doc_ref not in {
-                            uk_record.doc_ref
-                            for uk_record in bundle.intercompany
-                            if uk_record.reporting_entity == "UK"
-                        }
-                    ),
-                    adjustment="UK year-end intercompany transit",
-                )
+        checks.append(
+            ValidationCheck(
+                name="uk_usd_payable_remeasurement",
+                passed=True,
+                details=(
+                    f"remeasured the recorded payable by "
+                    f"{intercompany.remeasurement_gbp} GBP; unmatched invoice "
+                    f"remains outside the payable without receipt evidence"
+                ),
+                blocking=False,
             )
-            records.append(
-                ConsolidatedRecord(
-                    entity_id="UK",
-                    local_account_code="8210",
-                    local_account_name="Transit management charges",
-                    group_account="6300",
-                    account_name="Intercompany management fees",
-                    statement="PL",
-                    local_currency="GBP",
-                    local_amount=intercompany.transit_gbp,
-                    gbp_amount=intercompany.transit_gbp,
-                    rate=Decimal("1"),
-                    rate_type="closing transit invoice",
-                    source=next(
-                        record.source
-                        for record in bundle.intercompany
-                        if record.reporting_entity == "US"
-                        and record.doc_ref not in {
-                            uk_record.doc_ref
-                            for uk_record in bundle.intercompany
-                            if uk_record.reporting_entity == "UK"
-                        }
-                    ),
-                    adjustment="UK year-end intercompany transit",
-                )
-            )
-            checks.append(
-                ValidationCheck(
-                    name="uk_usd_payable_remeasurement",
-                    passed=True,
-                    details=(
-                        f"remeasured existing payable {intercompany.remeasurement_gbp} GBP; "
-                        f"transit payable {intercompany.transit_gbp} GBP"
-                    ),
-                    blocking=False,
-                )
-            )
+        )
     else:
         issues.append(
             Issue(
@@ -380,12 +372,30 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         record for record in bundle.intercompany
         if record.reporting_entity == "UK"
     ]
-    if closing_gbp_usd is not None:
-        source = next(
-            record.source
-            for record in bundle.intercompany
-            if record.reporting_entity == "US"
-        )
+    matched_uk_refs = {
+        record.doc_ref for record in uk_ic_records
+    }
+    matched_us_records = [
+        record for record in bundle.intercompany
+        if record.reporting_entity == "US"
+        and record.doc_ref in matched_uk_refs
+    ]
+    matched_us_refs = {
+        record.doc_ref for record in matched_us_records
+    }
+    matched_uk_records = [
+        record for record in uk_ic_records
+        if record.doc_ref in matched_us_refs
+    ]
+    matched_us_sources = tuple(record.source for record in matched_us_records)
+    matched_uk_sources = tuple(record.source for record in matched_uk_records)
+    if closing_gbp_usd is not None and matched_us_records:
+        source = matched_us_records[0].source
+        matched_receivable_gbp = intercompany.matched_usd / closing_gbp_usd
+        matched_payable_gbp = sum(
+            (record.doc_amount for record in matched_uk_records),
+            Decimal(0),
+        ) / closing_gbp_usd
         records.append(
             ConsolidatedRecord(
                 entity_id="GROUP",
@@ -395,12 +405,13 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany receivables",
                 statement="BS",
                 local_currency="USD",
-                local_amount=-intercompany.us_invoice_total_usd,
-                gbp_amount=-intercompany.us_receivable_gbp,
+                local_amount=-intercompany.matched_usd,
+                gbp_amount=-matched_receivable_gbp,
                 rate=closing_gbp_usd,
                 rate_type="closing elimination",
                 source=source,
                 adjustment="matched intercompany balance elimination",
+                supporting_sources=matched_us_sources,
             )
         )
         records.append(
@@ -412,36 +423,34 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany payables",
                 statement="BS",
                 local_currency="GBP",
-                local_amount=intercompany.adjusted_payable_gbp,
-                gbp_amount=intercompany.adjusted_payable_gbp,
+                local_amount=matched_payable_gbp,
+                gbp_amount=matched_payable_gbp,
                 rate=Decimal("1"),
                 rate_type="remeasured elimination",
                 source=source,
                 adjustment="matched intercompany balance elimination",
+                supporting_sources=matched_uk_sources,
             )
         )
         checks.append(
             ValidationCheck(
                 name="matched_intercompany_balance_elimination",
-                passed=True,
+                passed=(matched_receivable_gbp == matched_payable_gbp),
                 details=(
-                    f"US receivable {intercompany.us_receivable_gbp} GBP; "
-                    f"adjusted UK payable {intercompany.adjusted_payable_gbp} GBP"
+                    f"matched US receivable {matched_receivable_gbp} GBP; "
+                    f"matched UK payable {matched_payable_gbp} GBP; unmatched "
+                    f"balance remains "
+                    f"{intercompany.residual_after_supported_adjustments_gbp} GBP"
                 ),
                 blocking=True,
             )
         )
-    if average_gbp_usd is not None:
-        us_fee_gbp = intercompany.us_invoice_total_usd / average_gbp_usd
-        uk_fee_gbp = sum(
-            (record.booked_amount for record in uk_ic_records),
-            Decimal(0),
-        ) + intercompany.transit_gbp
-        residual_gbp = intercompany.full_pnl_residual_gbp
+    if average_gbp_usd is not None and matched_us_records:
+        us_fee_gbp = intercompany.matched_usd / average_gbp_usd
+        uk_fee_gbp = intercompany.matched_uk_booked_gbp
+        residual_gbp = intercompany.matched_pnl_residual_gbp
         source = next(
-            record.source
-            for record in bundle.intercompany
-            if record.doc_ref == "INV-US-2201"
+            record.source for record in matched_us_records
         )
         records.append(
             ConsolidatedRecord(
@@ -452,12 +461,13 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Intercompany management fee income",
                 statement="PL",
                 local_currency="USD",
-                local_amount=intercompany.us_invoice_total_usd,
+                local_amount=intercompany.matched_usd,
                 gbp_amount=us_fee_gbp,
                 rate=average_gbp_usd,
                 rate_type="average elimination",
                 source=source,
                 adjustment="matched intercompany P&L elimination",
+                supporting_sources=matched_us_sources,
             )
         )
         records.append(
@@ -475,6 +485,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 rate_type="booked elimination",
                 source=source,
                 adjustment="matched intercompany P&L elimination",
+                supporting_sources=matched_uk_sources,
             )
         )
         records.append(
@@ -486,33 +497,27 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Foreign exchange gains and losses",
                 statement="PL",
                 local_currency="GBP",
-                local_amount=residual_gbp,
-                gbp_amount=residual_gbp,
+                local_amount=-residual_gbp,
+                gbp_amount=-residual_gbp,
                 rate=Decimal("1"),
-                rate_type="policy 7300 residual",
+                rate_type="balancing 7300 elimination",
                 source=source,
                 adjustment="matched intercompany P&L exchange difference",
+                supporting_sources=(
+                    *matched_us_sources,
+                    *matched_uk_sources,
+                ),
             )
         )
         checks.append(
             ValidationCheck(
                 name="matched_intercompany_pnl_residual",
-                passed=residual_gbp.is_finite(),
-                details=f"matched P&L FX residual {residual_gbp} GBP",
-                blocking=False,
-            )
-        )
-        issues.append(
-            Issue(
-                issue_id="IC-PNL-FX-RESIDUAL",
-                classification="missing_evidence",
-                message=(
-                    "the full supported P&L residual is posted to 7300; "
-                    "the unmatched December invoice still requires cutoff and FX confirmation"
+                passed=(us_fee_gbp - uk_fee_gbp - residual_gbp == 0),
+                details=(
+                    f"matched P&L FX residual {residual_gbp} GBP; "
+                    "the 7300 elimination balances the matched entry"
                 ),
-                source=source,
-                amount=residual_gbp,
-                currency="GBP",
+                blocking=False,
             )
         )
 
@@ -522,12 +527,149 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     issues.extend(acquisition_issues)
     checks.extend(acquisition_checks)
 
-    acquisition_source = next(
-        record.source
-        for record in bundle.ledger
-        if record.entity_id == "IN"
-        and record.account_code == "IN-SC"
+    evidence = bundle.acquisition_evidence
+    acquisition_source = SourceRef(
+        "data/acquisition_note.md",
+        record_id="India acquisition evidence",
     )
+    india_share_capital = next(
+        record for record in phase1_adjusted_ledger
+        if record.entity_id == "IN" and record.account_code == "IN-SC"
+    )
+    india_reserves = next(
+        record for record in phase1_adjusted_ledger
+        if record.entity_id == "IN" and record.account_code == "IN-RE"
+    )
+    us_india_investment = next(
+        record for record in phase1_adjusted_ledger
+        if record.entity_id == "US" and record.account_code == "1610"
+    )
+    acquisition_support = (
+        acquisition_source,
+        india_share_capital.source,
+        india_reserves.source,
+        *(
+            rate.source
+            for rate in bundle.fx_rates
+            if rate.rate_type in {"spot", "closing", "h2_average"}
+            and (
+                rate.base_currency in {"GBP", "USD"}
+                or rate.quote_currency == "INR"
+            )
+        ),
+    )
+    pre_acquisition_monthly_sources = tuple(
+        amount.source
+        for amount in bundle.monthly_amounts
+        if "2024-04" <= amount.month <= "2024-06"
+    )
+    h2_monthly_sources = tuple(
+        amount.source
+        for amount in bundle.monthly_amounts
+        if "2024-07" <= amount.month <= "2024-12"
+    )
+    accepted_india_journal_sources = tuple(
+        record.source
+        for record in phase1_adjusted_ledger
+        if record.entity_id == "IN"
+        and record.journal_id in india_h2_journal_ids
+    )
+    acquisition_translation_sources = (
+        *acquisition_support,
+        *h2_monthly_sources,
+        *accepted_india_journal_sources,
+    )
+    pre_acquisition_profit = evidence["pre_acquisition_profit_inr"]
+    spot_gbp_inr = get_gbp_cross_rate(bundle, "INR", "spot")
+    closing_gbp_usd = get_gbp_cross_rate(bundle, "USD", "closing")
+    if spot_gbp_inr is None or closing_gbp_usd is None:
+        raise ValueError("India acquisition elimination requires supported FX rates")
+
+    records.append(
+        ConsolidatedRecord(
+            entity_id="IN",
+            local_account_code="PRE-ACQUISITION-PROFIT",
+            local_account_name="Profit for 1 April to 30 June 2024",
+            group_account="3200",
+            account_name="Retained earnings",
+            statement="BS",
+            local_currency="INR",
+            local_amount=-pre_acquisition_profit,
+            gbp_amount=-pre_acquisition_profit / spot_gbp_inr,
+            rate=spot_gbp_inr,
+            rate_type="acquisition spot",
+            source=acquisition_source,
+            adjustment="acquisition pre-acquisition equity",
+            supporting_sources=pre_acquisition_monthly_sources,
+        )
+    )
+    records.extend(
+        (
+            ConsolidatedRecord(
+                entity_id="GROUP",
+                local_account_code="IN-SC-ELIMINATION",
+                local_account_name="India share capital elimination",
+                group_account="3100",
+                account_name="Share capital",
+                statement="BS",
+                local_currency="INR",
+                local_amount=evidence["share_capital_inr"],
+                gbp_amount=evidence["share_capital_inr"] / spot_gbp_inr,
+                rate=spot_gbp_inr,
+                rate_type="acquisition spot elimination",
+                source=acquisition_source,
+                adjustment="India acquisition equity elimination",
+                supporting_sources=(
+                    acquisition_source,
+                    india_share_capital.source,
+                ),
+            ),
+            ConsolidatedRecord(
+                entity_id="GROUP",
+                local_account_code="IN-RE-ELIMINATION",
+                local_account_name="India pre-acquisition reserves elimination",
+                group_account="3200",
+                account_name="Retained earnings",
+                statement="BS",
+                local_currency="INR",
+                local_amount=(
+                    evidence["reserves_inr"] + pre_acquisition_profit
+                ),
+                gbp_amount=(
+                    evidence["reserves_inr"] + pre_acquisition_profit
+                ) / spot_gbp_inr,
+                rate=spot_gbp_inr,
+                rate_type="acquisition spot elimination",
+                source=acquisition_source,
+                adjustment="India acquisition equity elimination",
+                supporting_sources=(
+                    acquisition_source,
+                    india_reserves.source,
+                    *pre_acquisition_monthly_sources,
+                ),
+            ),
+            ConsolidatedRecord(
+                entity_id="GROUP",
+                local_account_code="1610-ELIMINATION",
+                local_account_name="India investment elimination",
+                group_account="1610",
+                account_name="Investments in subsidiaries - India",
+                statement="BS",
+                local_currency="USD",
+                local_amount=-us_india_investment.balance,
+                gbp_amount=-us_india_investment.balance / closing_gbp_usd,
+                rate=closing_gbp_usd,
+                rate_type="closing elimination",
+                source=us_india_investment.source,
+                adjustment="India acquisition investment elimination",
+                supporting_sources=(
+                    acquisition_source,
+                    us_india_investment.source,
+                ),
+            ),
+        )
+    )
+
     records.append(
         ConsolidatedRecord(
             entity_id="IN",
@@ -543,6 +685,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             rate_type="closing",
             source=acquisition_source,
             adjustment="acquisition accounting",
+            supporting_sources=acquisition_support,
         )
     )
     records.append(
@@ -554,18 +697,222 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             account_name="Non-controlling interest",
             statement="BS",
             local_currency="INR",
-            local_amount=acquisition.nci_closing_inr,
-            gbp_amount=acquisition.nci_gbp_closing,
+            local_amount=-acquisition.nci_closing_inr,
+            gbp_amount=-acquisition.nci_gbp_closing,
             rate=get_gbp_cross_rate(bundle, "INR", "closing"),
             rate_type="closing",
             source=acquisition_source,
             adjustment="acquisition accounting",
+            supporting_sources=acquisition_translation_sources,
+        )
+    )
+    if acquisition.parent_translation_gbp != 0:
+        records.append(
+            ConsolidatedRecord(
+                entity_id="GROUP",
+                local_account_code="3300-INDIA-CTA",
+                local_account_name="India translation reserve movement",
+                group_account="3300",
+                account_name="Translation reserve",
+                statement="BS",
+                local_currency="GBP",
+                local_amount=-acquisition.parent_translation_gbp,
+                gbp_amount=-acquisition.parent_translation_gbp,
+                rate=Decimal("1"),
+                rate_type="historical-to-closing translation",
+                source=acquisition_source,
+                adjustment="acquisition India translation movement",
+                supporting_sources=acquisition_translation_sources,
+            )
+        )
+    investment_elimination = next(
+        record for record in records
+        if record.local_account_code == "1610-ELIMINATION"
+    )
+    checks.append(
+        ValidationCheck(
+            name="india_investment_elimination",
+            passed=(
+                us_india_investment.balance / closing_gbp_usd
+                + investment_elimination.gbp_amount
+                == 0
+            ),
+            details=(
+                "US account 1610 is eliminated at its translated closing "
+                f"carrying amount {us_india_investment.balance / closing_gbp_usd} GBP"
+            ),
+            blocking=True,
+        )
+    )
+    india_equity_eliminations = [
+        record for record in records
+        if record.adjustment == "India acquisition equity elimination"
+    ]
+    checks.append(
+        ValidationCheck(
+            name="india_pre_acquisition_equity_elimination",
+            passed=abs(
+                sum(
+                    (record.gbp_amount for record in records
+                     if record.entity_id == "IN"
+                     and record.group_account in {"3100", "3200"}),
+                    Decimal(0),
+                )
+                + sum(
+                    (record.gbp_amount for record in india_equity_eliminations),
+                    Decimal(0),
+                )
+            ) <= Decimal("1e-18"),
+            details=(
+                "India share capital, opening reserves and completion-date "
+                "profit are translated at acquisition spot and fully eliminated"
+            ),
+            blocking=True,
         )
     )
 
     uk_issues, uk_checks = review_uk_history(bundle)
     issues.extend(uk_issues)
     checks.extend(uk_checks)
+
+    source_external_revenue = Decimal(0)
+    for record in phase1_adjusted_ledger:
+        if record.entity_id == "IN" or record.group_code != "4100":
+            continue
+        if record.entity_id == "UK":
+            source_external_revenue += record.balance
+            continue
+        translated = translate_local_to_gbp(
+            bundle,
+            record.currency,
+            record.balance,
+            "average",
+        )
+        if translated is not None:
+            source_external_revenue += translated[0]
+    for monthly in bundle.monthly_amounts:
+        if (
+            monthly.ledger_code in bundle.mappings["IN"]
+            and bundle.mappings["IN"][monthly.ledger_code].group_code == "4100"
+            and "2024-07" <= monthly.month <= "2024-12"
+        ):
+            translated = translate_local_to_gbp(
+                bundle,
+                "INR",
+                monthly.balance,
+                "h2_average",
+            )
+            if translated is not None:
+                source_external_revenue += translated[0]
+    for record in phase1_adjusted_ledger:
+        if (
+            record.entity_id != "IN"
+            or record.journal_id not in india_h2_journal_ids
+            or record.group_code != "4100"
+        ):
+            continue
+        translated = translate_local_to_gbp(
+            bundle,
+            record.currency,
+            record.balance,
+            "h2_average",
+        )
+        if translated is not None:
+            source_external_revenue += translated[0]
+    consolidated_external_revenue = sum(
+        (
+            record.gbp_amount
+            for record in records
+            if record.statement == "PL" and record.group_account == "4100"
+        ),
+        Decimal(0),
+    )
+    unresolved_internal_income = sum(
+        (
+            record.gbp_amount
+            for record in records
+            if record.statement == "PL" and record.group_account == "4200"
+        ),
+        Decimal(0),
+    )
+    checks.append(
+        ValidationCheck(
+            name="external_revenue_reconciles_to_ledger",
+            passed=source_external_revenue == consolidated_external_revenue,
+            details=(
+                f"source-derived external revenue account 4100 "
+                f"{-source_external_revenue} GBP; consolidated ledger "
+                f"{-consolidated_external_revenue} GBP; unresolved internal "
+                f"income account 4200 remains {-unresolved_internal_income} GBP "
+                "and is excluded from external revenue"
+            ),
+            blocking=True,
+        )
+    )
+
+    consolidated_tb_difference = sum(
+        (record.gbp_amount for record in records),
+        Decimal(0),
+    )
+    uk_equity_source_balance = sum(
+        (
+            record.balance
+            for record in phase1_adjusted_ledger
+            if record.entity_id == "UK" and record.group_code in {"3100", "3200"}
+        ),
+        Decimal(0),
+    )
+    uk_investment_gbp = sum(
+        (
+            record.gbp_amount
+            for record in records
+            if record.entity_id == "US" and record.group_account == "1600"
+        ),
+        Decimal(0),
+    )
+    displayed_tb_difference = consolidated_tb_difference.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP,
+    )
+    displayed_uk_investment_gbp = uk_investment_gbp.quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_UP,
+    )
+    residual_details = (
+        f"unclosed consolidated ledger has a signed difference of "
+        f"{displayed_tb_difference} GBP; the source UK share capital and "
+        f"reserves total {-uk_equity_source_balance} GBP and remain outside "
+        f"group equity pending acquisition evidence, while the related "
+        f"investment remains {displayed_uk_investment_gbp} GBP. US historical equity "
+        "and the complete translation roll-forward are also unavailable; no "
+        "balancing plug is posted."
+    )
+    checks.append(
+        ValidationCheck(
+            name="consolidated_trial_balance_difference",
+            passed=consolidated_tb_difference == 0,
+            details=residual_details,
+            blocking=False,
+        )
+    )
+    if consolidated_tb_difference != 0:
+        issues.append(
+            Issue(
+                issue_id="CONSOLIDATED-TB-TRANSLATION-RESIDUAL",
+                classification="translation_difference",
+                message=(
+                    f"{residual_details} Supported India acquisition and "
+                    "intercompany adjustments are retained, but this residual "
+                    "is not used to create an unsupported UK or US entry."
+                ),
+                source=SourceRef(
+                    "data/prior_year_group.csv",
+                    record_id="Opening group equity and translation reserve",
+                ),
+                amount=consolidated_tb_difference,
+                currency="GBP",
+            )
+        )
 
     return Phase2Result(
         consolidated_records=tuple(records),

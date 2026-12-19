@@ -5,6 +5,7 @@ import os
 import urllib.request
 from dataclasses import dataclass
 from typing import Mapping
+from urllib.parse import urlsplit
 
 from nwg_consolidation.models import AgentRecommendation, Issue
 
@@ -78,7 +79,11 @@ def _validate_live_response(
     if payload.get("subject") != issue.issue_id:
         return None
     disposition = payload.get("disposition")
-    if disposition not in {"reject", "hold", "review"}:
+    if not isinstance(disposition, str) or disposition not in {
+        "reject",
+        "hold",
+        "review",
+    }:
         return None
     rationale = payload.get("rationale")
     evidence_refs = payload.get("evidence_refs")
@@ -111,6 +116,17 @@ def _request_live_recommendation(
     if not config.enabled:
         return None
     if not config.api_key:
+        return None
+    try:
+        endpoint = urlsplit(config.endpoint)
+    except ValueError:
+        return None
+    if (
+        endpoint.scheme != "https"
+        or not endpoint.hostname
+        or endpoint.username is not None
+        or endpoint.password is not None
+    ):
         return None
     evidence = _bounded_payload(issue)
     correction = (

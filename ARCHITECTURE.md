@@ -19,7 +19,7 @@ or finalise unsupported group equity, NCI, FX or historical UK eliminations.
 5. `fx.py` derives cross-rates only from supplied rates of the same type.
 6. `acquisition.py` calculates India consideration, goodwill, and NCI.
 7. `intercompany.py` matches bilateral invoice populations and identifies cutoff
-   gaps.
+   gaps without treating missing counterpart records as transit evidence.
 8. `uk_history.py` preserves UK historical investment elimination as unresolved.
 9. `consolidation.py` combines translated entity records, supported
    remeasurement, intercompany eliminations and acquisition additions.
@@ -27,22 +27,30 @@ or finalise unsupported group equity, NCI, FX or historical UK eliminations.
    never has posting or source-file authority.
 11. `reporting.py` derives all mandatory reports from the Phase 2 ledger.
 
+`issues.json` records the system action and journal disposition. Null control
+figures have corresponding issue entries with reasons. Aggregated elimination
+rows retain all supporting source rows, not just the first invoice in a group.
+
 ## Batch 1 corrections
 
 Acquisition evidence is read from `acquisition_note.md`, including
 consideration, ownership, share capital, reserves and pre-acquisition profit.
 Closing India net assets use completion net assets plus monthly H2 profit and
-accepted India P&L journal effects. NCI profit and closing NCI are separate
-calculations.
+accepted, in-period H2 India journals on any mapped P&L account. NCI profit and
+closing NCI are separate calculations.
 
 Consolidated India P&L is built from July-December monthly records and accepted
 in-period P&L journals, translated at the H2 average rate. Intercompany income
-eliminations reverse the translated US balance so the group account nets to zero.
+and balance eliminations include only matched invoices. The US-only December
+invoice remains visible and the residual is reported until UK receipt/cutoff
+evidence supports any transit accrual.
 
 Intercompany records are reconciled from `intercompany.csv` and entity TB
-balances. Matched and unmatched invoice populations determine balanced
-remeasurement and transit adjustments. Balance reconciliation residual and P&L
-exchange residual are preserved separately.
+balances. The matched UK payable is remeasured at closing, and the matched P&L
+elimination includes a balancing 7300 exchange entry. Balance reconciliation
+residual and the full-population P&L difference are preserved separately.
+The balance sheet includes the translation-reserve line as indeterminate rather
+than omitting the required account when its closing amount cannot be supported.
 
 ## Deterministic boundary
 
@@ -56,17 +64,19 @@ suppress an issue or override a validation.
 
 Live mode requires `--live-llm` plus `NWG_LLM_API_KEY`. The adapter sends only
 issue ID, classification, amount/currency, source reference and message.
-Journal descriptions and memos are not sent as instructions. Responses must be
-JSON with the supplied subject, allowed disposition, rationale and evidence
-reference. Malformed results receive one corrective retry, then deterministic
-fallback. The transcript excludes credentials.
+Requests require HTTPS. Journal descriptions and memos are not sent as
+instructions. Responses must be JSON with the supplied subject, allowed
+disposition, rationale and evidence reference. Malformed results receive one
+corrective retry, then deterministic fallback. The transcript records only a
+provider label and excludes credentials and the configured endpoint.
 
 ## Unresolved accounting
 
 The suite reports but does not guess:
 
 - GBP/SGD closing rate.
-- The $10,160 US-only December intercompany invoice.
+- The $10,160 US-only December intercompany invoice, which is not assumed to be
+  in transit without receiving-side evidence.
 - UK acquisition and historical investment elimination.
 - UK/India journal and equity evidence that remains held or unavailable.
 - The incomplete translation reserve and total equity roll-forwards.

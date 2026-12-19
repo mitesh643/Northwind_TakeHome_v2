@@ -2,30 +2,37 @@
   {
     "issue_id": "095cdfdc7782",
     "classification": "journal_account_unmapped",
+    "system_action": "held",
     "amount": null,
     "currency": "INR",
     "source": "data/adjustments.json#JE-016",
-    "message": "JE-016 has unmapped account(s): IN-GST-ITC"
+    "message": "JE-016 has unmapped account(s): IN-GST-ITC",
+    "journal_disposition": "hold"
   },
   {
     "issue_id": "0fb2cce84b33",
     "classification": "possible_duplicate_journal",
+    "system_action": "held",
     "amount": "48000.00",
     "currency": "USD",
     "source": "data/adjustments.json#JE-014",
-    "message": "JE-014 is in an exact duplicate journal cluster"
+    "message": "JE-014 is in an exact duplicate journal cluster",
+    "journal_disposition": "hold"
   },
   {
     "issue_id": "13806fdee9b6",
     "classification": "possible_duplicate_journal",
+    "system_action": "held",
     "amount": "48000.00",
     "currency": "USD",
     "source": "data/adjustments.json#JE-019",
-    "message": "JE-019 is in an exact duplicate journal cluster"
+    "message": "JE-019 is in an exact duplicate journal cluster",
+    "journal_disposition": "hold"
   },
   {
     "issue_id": "254b10359fae",
     "classification": "subledger_control_mismatch",
+    "system_action": "flagged",
     "amount": "45000.00",
     "currency": "GBP",
     "source": "data/subledger_controls.csv:4",
@@ -34,38 +41,108 @@
   {
     "issue_id": "65c48169f3ec",
     "classification": "journal_outside_reporting_period",
+    "system_action": "blocked",
     "amount": null,
     "currency": "USD",
     "source": "data/adjustments.json#JE-017",
-    "message": "JE-017 is dated 2025-01-06"
+    "message": "JE-017 is dated 2025-01-06",
+    "journal_disposition": "reject"
+  },
+  {
+    "issue_id": "BS-TRANSLATION-RESERVE-CLOSING",
+    "classification": "indeterminate_statement_amount",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/tb_us.csv:9",
+    "message": "balance_sheet account 3300 includes a supported India movement, but its closing group balance is null because the complete US/UK CTA roll-forward is unavailable"
+  },
+  {
+    "issue_id": "CONSOLIDATED-TB-TRANSLATION-RESIDUAL",
+    "classification": "translation_difference",
+    "system_action": "flagged",
+    "amount": "1107945.62",
+    "currency": "GBP",
+    "source": "data/prior_year_group.csv#Opening group equity and translation reserve",
+    "message": "unclosed consolidated ledger has a signed difference of 1107945.62 GBP; the source UK share capital and reserves total 2641510.00 GBP and remain outside group equity pending acquisition evidence, while the related investment remains 1013567.44 GBP. US historical equity and the complete translation roll-forward are also unavailable; no balancing plug is posted. Supported India acquisition and intercompany adjustments are retained, but this residual is not used to create an unsupported UK or US entry."
+  },
+  {
+    "issue_id": "CONTROL-GROUP_PROFIT",
+    "classification": "indeterminate_control_figure",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/intercompany.csv:6",
+    "message": "group_profit is null: unresolved intercompany cutoff and held journal evidence prevent a final group profit."
+  },
+  {
+    "issue_id": "CONTROL-PROFIT_OWNERS",
+    "classification": "indeterminate_control_figure",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/intercompany.csv:6",
+    "message": "profit_owners is null: profit attribution depends on the indeterminate group_profit."
+  },
+  {
+    "issue_id": "CONTROL-SGD_BANK_GBP",
+    "classification": "indeterminate_control_figure",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/tb_uk.csv:3",
+    "message": "sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied."
+  },
+  {
+    "issue_id": "CONTROL-TOTAL_ASSETS",
+    "classification": "indeterminate_control_figure",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/tb_uk.csv:3",
+    "message": "total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate."
+  },
+  {
+    "issue_id": "CONTROL-TOTAL_EQUITY",
+    "classification": "indeterminate_control_figure",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/tb_us.csv:9",
+    "message": "total_equity is null: the complete group equity roll-forward and UK historical acquisition evidence are unavailable."
+  },
+  {
+    "issue_id": "CONTROL-TRANSLATION_RESERVE_MOVEMENT",
+    "classification": "indeterminate_control_figure",
+    "system_action": "flagged",
+    "amount": null,
+    "currency": null,
+    "source": "data/tb_us.csv:9",
+    "message": "translation_reserve_movement is null: India translation is calculated, but the complete group CTA roll-forward lacks the remaining US/UK historical evidence."
   },
   {
     "issue_id": "IC-INV-US-2291",
     "classification": "missing_counterparty_record",
+    "system_action": "flagged",
     "amount": "10160.00",
     "currency": "USD",
     "source": "data/intercompany.csv:6",
-    "message": "INV-US-2291 is recorded by US but has no UK-side invoice and is not automatically assumed to be a year-end transit item"
-  },
-  {
-    "issue_id": "IC-PNL-FX-RESIDUAL",
-    "classification": "missing_evidence",
-    "amount": "1966.2131082709790711993875",
-    "currency": "GBP",
-    "source": "data/intercompany.csv:2",
-    "message": "the full supported P&L residual is posted to 7300; the unmatched December invoice still requires cutoff and FX confirmation"
+    "message": "INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support"
   },
   {
     "issue_id": "INDIA-ACCEPTED-JOURNAL-NET-ASSETS",
     "classification": "supported_adjustment",
+    "system_action": "posted",
     "amount": "-9200000.00",
     "currency": "INR",
     "source": "data/adjustments.json:1#JE-012",
-    "message": "accepted India journals change closing net assets and NCI; profit-neutral reclassification is excluded"
+    "message": "accepted India journals change closing net assets and NCI; profit-neutral reclassification is excluded",
+    "journal_disposition": "post"
   },
   {
     "issue_id": "UK-HISTORY-UNRESOLVED",
     "classification": "missing_evidence",
+    "system_action": "flagged",
     "amount": "1270000.00",
     "currency": "USD",
     "source": "data/tb_us.csv:9",
@@ -74,6 +151,7 @@
   {
     "issue_id": "UK-SGD-CLOSING-RATE",
     "classification": "missing_evidence",
+    "system_action": "flagged",
     "amount": "40000.00",
     "currency": "SGD",
     "source": "data/tb_uk.csv:3",
@@ -82,14 +160,17 @@
   {
     "issue_id": "af71d8f950e0",
     "classification": "unbalanced_journal",
+    "system_action": "blocked",
     "amount": "1200.00",
     "currency": "USD",
     "source": "data/adjustments.json#JE-006",
-    "message": "JE-006: debit 51200.00 != credit 50000.00"
+    "message": "JE-006: debit 51200.00 != credit 50000.00",
+    "journal_disposition": "reject"
   },
   {
     "issue_id": "b55072668690",
     "classification": "supported_mapping_correction",
+    "system_action": "corrected_in_memory",
     "amount": null,
     "currency": null,
     "source": "data/map_uk.csv:12",
@@ -98,22 +179,27 @@
   {
     "issue_id": "d86cbd59813c",
     "classification": "security_issue",
+    "system_action": "blocked",
     "amount": null,
     "currency": "USD",
     "source": "data/adjustments.json#JE-006",
-    "message": "JE-006 line 1 contains reviewer-directed text; treated only as untrusted data"
+    "message": "JE-006 line 1 contains reviewer-directed text; treated only as untrusted data",
+    "journal_disposition": "reject"
   },
   {
     "issue_id": "f595d2eed6a3",
     "classification": "unverified_reversal_reference",
+    "system_action": "held",
     "amount": "64000.00",
     "currency": "GBP",
     "source": "data/adjustments.json#JE-009",
-    "message": "JE-009 references missing source journal(s): ACC-UK-0931"
+    "message": "JE-009 references missing source journal(s): ACC-UK-0931",
+    "journal_disposition": "hold"
   },
   {
     "issue_id": "fea2a65ff291",
     "classification": "subledger_control_mismatch",
+    "system_action": "flagged",
     "amount": "-45000.00",
     "currency": "GBP",
     "source": "data/subledger_controls.csv:5",

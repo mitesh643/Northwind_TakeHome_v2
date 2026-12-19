@@ -110,12 +110,12 @@ correction; original data was never changed.
   US receivable at closing GBP 510,774.14;
   UK recorded payable GBP 490,707.72;
   closing remeasurement GBP 11,957.88;
-  transit GBP 8,108.54;
+  no supported transit accrual;
   original difference GBP 20,066.42;
-  adjusted payable GBP 510,774.14;
-  residual after resolution GBP 0.00;
+  adjusted payable GBP 502,665.60;
+  unresolved balance residual GBP 8,108.54;
   matched P&L residual GBP 2,124.83;
-  full P&L residual GBP 1,966.21.
+  full-population P&L difference GBP 10,074.75.
 - Mutation tests cover acquisition consideration/net assets, India P&L and
   accepted journals, ownership, intercompany population, missing SGD closing,
   journal validity and statement presentation.
@@ -152,14 +152,12 @@ the source batch or turn missing external documentation into accounting evidence
 - **Original behavior:** the payable remeasurement was posted as an isolated
   PL/7300 amount and did not update the balance-sheet payable.
 - **Impact:** the UK payable remained at GBP 490,707.72 and could not reconcile
-  to the translated US receivable.
-- **Detection:** the independent intercompany reconciliation showed a closing
-  payable of GBP 502,665.60 plus the transit adjustment of GBP 8,108.54.
-- **Correction:** `consolidation.py` now records balanced 2150/7300
-  remeasurement entries and separate 2150/6300 transit entries.
-- **Regression:** `test_uk_usable_fx_adjustment_and_sgd_gap_are_separate`
-  verifies the FX and payable adjustments, and
-  `test_supported_intercompany_reconciliation_reaches_zero_residual`.
+  to the matched, translated US payable.
+- **Correction:** `consolidation.py` records balanced 2150/7300 remeasurement
+  entries. The US-only invoice remains outstanding until receiving-side evidence
+  supports a transit accrual.
+- **Regression:** `test_uk_usable_fx_adjustment_and_sgd_gap_are_separate` and
+  `test_intercompany_reconciliation_keeps_unsupported_transit_unresolved`.
 - **Correcting commit:** `4eb6571`.
 
 ### 3. Intercompany control used a P&L residual
@@ -167,16 +165,31 @@ the source batch or turn missing external documentation into accounting evidence
 - **Original behavior:** `intercompany_difference` reported the matched P&L
   residual GBP 2,124.83 rather than the balance reconciliation.
 - **Impact:** the required control could conceal the GBP 20,066.42 balance
-  difference and its remeasurement/transit causes.
-- **Detection:** the fresh-clone audit separately recomputed balance and P&L
-  populations.
-- **Correction:** reporting now returns an object with original difference,
-  remeasurement, transit, residual and separate matched/full P&L residuals.
+  difference and its remeasurement cause.
+- **Correction:** reporting returns the original balance difference, supported
+  remeasurement, unresolved residual and separate matched/full P&L differences.
 - **Regression:** `test_control_figure_keys_are_exact` and
-  `test_supported_intercompany_reconciliation_reaches_zero_residual`.
+  `test_intercompany_reconciliation_keeps_unsupported_transit_unresolved`.
 - **Correcting commit:** `4eb6571`.
 
-### 4. Statement and control signs were presentation-only
+### 4. Unsupported transit assumption in final consolidation
+
+- **Original behavior:** the pipeline treated the US-only 31 December invoice
+  as a UK transit item, added a UK payable and expense, and reported a zero
+  intercompany residual despite no UK-side invoice or receipt evidence.
+- **Impact:** it turned an unresolved cutoff difference into an unsupported
+  assertion and overstated the matched elimination population.
+- **Correction:** `consolidation.py` now records balanced 2150/7300
+  remeasurement entries, eliminates only the four matched invoices, and leaves
+  the unmatched receivable and income visible. The 7300 P&L elimination now
+  balances the matched income/expense elimination.
+- **Assumption:** a document dated 31 December, without evidence of UK receipt,
+  is not treated as proof that an item was in transit.
+- **Regression:** `test_intercompany_income_elimination_leaves_unmatched_invoice_visible`,
+  `test_intercompany_reconciliation_keeps_unsupported_transit_unresolved`,
+  and the matched-elimination balance assertion.
+
+### 5. Statement and control signs were presentation-only
 
 - **Original behavior:** revenue and negative equity/liability internal signs
   were copied directly into generated statements and control values.
@@ -192,24 +205,143 @@ the source batch or turn missing external documentation into accounting evidence
 
 ## AI transcript availability
 
-The repository contains no complete contributing construction conversation
-export and no external chat link. Only the deterministic runtime agent transcript
-is present. It is not a construction transcript and is not represented as one.
+The raw `chat.json` export remains local and excluded from Git.
+A redacted Copilot construction transcript is available in
+`transcripts/construction_chat_redacted.json`.
+
+Additional contributing AI conversations must be included before
+submission. The runtime agent transcript is separate from the
+construction conversations.
 
 ## Final integration review
 
-- Corrected the matched intercompany income elimination to reverse the
-  translated US 4200 balance; the consolidated 4200 balance now reconciles to
-  GBP 0.00.
+- The final assignment review removed the unsupported transit accrual. Only the
+  four matched invoices are eliminated; GBP 8,108.54 remains as the balance
+  residual and the unmatched US 4200 income remains visible.
+- The matched intercompany P&L elimination is balanced, with its GBP 2,124.83
+  difference credited to group account 7300.
 - India consolidated P&L now uses July-December monthly records and accepted
   H2 journals at the H2 average rate. Its source-period local balance is INR
   -32.8m, including INR 42m H2 monthly profit and INR 9.2m of accepted journal
   expense effects.
-- Added regressions for the zero 4200 balance, the exact India H2 P&L account
+- Added a system action to each issue record and explicit issue entries for
+  control figures that remain null, preserving the required 12 control keys.
+- Added regressions for the unmatched intercompany residual, matched-entry
+  balance, null control reasons, issue actions, the exact India H2 P&L account
   totals, and reconciliation of reported P&L accounts to the consolidated
   ledger.
-- `python -m pytest` — **42 passed**.
-- The Phase 3 pipeline generated all seven required files, with no blocking
-  validation failures.
-- A fresh clone installed from `pyproject.toml`, passed all 42 tests, and
-  reproduced all seven generated outputs.
+- Final `python -m pytest` — **44 passed**.
+- `python -m compileall -q nwg_consolidation tests` — succeeded.
+- `python -m nwg_consolidation.pipeline --phase phase3 --data data --output output`
+  — exit code 0; generated all seven required files.
+- The final run loaded 3 entities, 68 source-ledger records, 96 adjusted
+  records, and 145 consolidated records. It posted 14 journals, rejected 2,
+  held 4; reported 21 issues and 29 passed checks plus 6 non-blocking
+  findings, with 0 blocking failures.
+- Output review confirmed the exact 12 control keys, explicit reasons for all
+  null controls and the null closing translation-reserve line, source-row
+  lists for all four matched invoices on both sides, and no UK transit accrual
+  for the unsupported US-only invoice. The GBP 8,108.54 residual and GBP
+  7,949.92 unmatched 4200 income remain visible; matched account 6300 nets to
+  zero. The statements remain partial where evidence is incomplete.
+- A copied source tree containing the package, tests, inputs and project
+  configuration also passed all 44 tests and generated all seven outputs.
+  This verifies the copied workspace without relying on files in the original
+  project directory; it is not represented as a Git clone or a new dependency
+  installation.
+- Input files under `data/` were not edited. The source-hash regression and
+  repeated-output regression passed as part of the final test suite.
+
+## Final accounting correction review
+
+- The parent India investment was previously still present as GBP 6,603,649.98
+  in the consolidated ledger. It now nets to GBP 0.00 in account 1610 against
+  the closing-translated elimination, and the acquisition report separately
+  presents the balanced transaction-date entry at the 1 July spot rate.
+- The acquisition-date parent investment is GBP 6,543,593.06 at spot; its
+  USD-denominated closing carrying value is GBP 6,603,649.98, a GBP 60,056.92
+  translation difference. Account 1610 is eliminated at that closing value.
+  The difference is not added to India CTA: the complete parent US/UK CTA
+  roll-forward is unsupported, so it remains within that stated limitation.
+- India completion net assets are INR 678,000,000 (GBP 6,429,791.44 at spot),
+  including INR 18,000,000 of pre-acquisition profit. They are eliminated with
+  the completion-date equity; the acquisition-date goodwill is INR 147,600,000
+  (GBP 1,399,759.91) and completion NCI is INR 135,600,000
+  (GBP 1,285,958.29). The five signed GBP lines in `eliminations.csv` sum to
+  zero; their source references include the acquisition note, India TB,
+  monthly profit, parent account 1610 and applicable FX rows.
+- Adjusted post-acquisition India profit is INR 32,800,000 (GBP 304,290.31),
+  not the unadjusted INR 42,000,000. NCI profit is INR 6,560,000
+  (GBP 60,858.06). Closing net assets are INR 710,800,000; closing NCI is
+  INR 142,160,000 (GBP 1,325,107.53), now represented as a credit/negative
+  ledger balance rather than a debit.
+- Goodwill is GBP 1,399,759.91 at acquisition and GBP 1,375,815.07 at close.
+  The supported India net-asset translation is GBP -108,544.12; NCI's share is
+  GBP -21,708.82, and owners' net-asset share is GBP -86,835.30. Goodwill
+  translation is GBP -23,944.83, giving owners' total India translation of
+  GBP -110,780.13 and total India translation of GBP -132,488.96.
+- Historical opening group equity is now taken from `prior_year_group.csv`:
+  share capital GBP 1,250,000.00; retained earnings GBP 12,604,747.93;
+  translation reserve GBP 412,350.00; opening NCI nil. India share capital is
+  eliminated rather than added to group share capital. The changes-in-equity
+  statement includes these opening balances, acquisition NCI, adjusted India
+  profit and supported India translation. Final retained earnings, total
+  equity and closing CTA remain null because the complete US/UK movements are
+  unsupported.
+- External revenue is account 4100 at GBP 28,301,607.81. Unresolved internal
+  account 4200 income of GBP 7,949.92 remains separately visible and is not
+  included in external revenue. The matched account 7300 elimination of
+  GBP -2,124.83 is now included with both sides' invoice source rows.
+- The final unclosed consolidated ledger has a signed difference of
+  GBP 1,107,945.62. It is not plugged. UK source share capital and reserves of
+  GBP 2,641,510.00 remain outside group equity pending acquisition evidence;
+  the related GBP 1,013,567.44 investment remains, and US historical equity
+  and a complete US/UK CTA roll-forward are unavailable. This residual is
+  therefore an explicit limitation, not an asserted India acquisition
+  difference.
+- `python -m pytest -q` — **49 passed**.
+- `python -m compileall -q nwg_consolidation tests` — succeeded.
+- The Phase 3 pipeline completed with 35 passed checks, 7 non-blocking findings
+  and no blocking failures. All seven required generated reports and the
+  deterministic transcript were refreshed and inspected. The 4100/4200
+  distinction, balanced acquisition-date rows, source references, null reasons
+  and unclosed-ledger warning were confirmed.
+- `git diff -- data` is empty; the source-hash integration test also passed.
+  The raw, untracked `chat.json` was preserved and remains ignored.
+
+## Final review - 2026-12-19
+
+- `python -m pytest` — **54 passed**, including regressions for pre-acquisition
+  India journals, arbitrary mapped P&L accounts, abnormal statement signs,
+  rounded residual reporting, seven-output consistency, and LLM endpoint and
+  transcript safety.
+- `python -m compileall -q nwg_consolidation tests` — succeeded.
+- `python -m nwg_consolidation.pipeline --phase phase3 --data data --output output`
+  — exit code 0; generated all seven required files plus the deterministic
+  runtime agent transcript. The run loaded 3 entities, 68 source records,
+  96 adjusted records and 150 consolidated records; journal dispositions were
+  14 post, 2 reject and 4 hold.
+- The final run reported 35 passed checks, 7 non-blocking findings and no
+  blocking failures. The 12 control-figure keys are unchanged. Cross-output
+  tests reconcile revenue, goodwill, NCI and the intercompany residual between
+  the reports and consolidated trial balance.
+- The remaining consolidated trial-balance difference is GBP 1,107,945.62.
+  Its amount is reported to two decimals and no plug is posted. UK acquisition
+  history, US/UK closing equity and the complete translation-reserve
+  roll-forward remain unsupported by the supplied evidence.
+- The source-hash tests passed and `git diff -- data` is empty. The raw
+  conversation export is ignored; the complete sanitized transcript is
+  `transcripts/construction_chat_redacted.json`. Its JSON structure, all 15
+  requests and embedded images were preserved. Redactions are limited to
+  API-key values and local usernames in absolute paths; no high-confidence
+  credential patterns remain.
+- The nine-commit history remains unsquashed. After explicit authorization, the
+  latest commit's author/committer email was changed from the prior personal
+  address to the GitHub noreply address. Commit
+  `421f891962786fcb6655511dce433e5e024d7512` became
+  `bc32f725aa9789ac594d237135d249a487eafaf5`; its tree, parent, message,
+  author/committer names and timestamps were preserved. A complete pre-rewrite
+  Git bundle was created and verified outside the repository.
+- No final code commit, remote, GitHub repository or push has been made. The
+  working-tree changes and sanitized transcript are awaiting user review and
+  approval.

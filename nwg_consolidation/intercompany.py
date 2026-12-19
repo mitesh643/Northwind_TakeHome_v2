@@ -39,7 +39,8 @@ def reconcile_intercompany(
                 classification="missing_counterparty_record",
                 message=(
                     f"{doc_ref} is recorded by US but has no UK-side invoice "
-                    "and is not automatically assumed to be a year-end transit item"
+                    "or receipt evidence; no UK transit accrual or elimination "
+                    "is posted without that support"
                 ),
                 source=record.source,
                 amount=record.doc_amount,
@@ -169,6 +170,10 @@ def reconcile_intercompany(
         ),
         Decimal(0),
     )
+    uk_booked_total = sum(
+        (record.booked_amount for record in uk.values()),
+        Decimal(0),
+    )
     remeasurement_gbp = (
         uk_txn_usd / closing_gbp_usd - uk_recorded_payable_gbp
     )
@@ -180,8 +185,9 @@ def reconcile_intercompany(
         ),
         Decimal(0),
     )
-    transit_gbp = unmatched_us_total / closing_gbp_usd
-    adjusted_payable_gbp = uk_recorded_payable_gbp + remeasurement_gbp + transit_gbp
+    # No receiving-side invoice or receipt evidence supports a transit accrual.
+    transit_gbp = Decimal(0)
+    adjusted_payable_gbp = uk_recorded_payable_gbp + remeasurement_gbp
     original_difference = us_receivable_gbp - uk_recorded_payable_gbp
     residual = us_receivable_gbp - adjusted_payable_gbp
 
@@ -190,13 +196,25 @@ def reconcile_intercompany(
     )
     full_pnl_residual = (
         us_receivable_usd / average_gbp_usd
-        - (matched_uk_gbp + transit_gbp)
+        - uk_booked_total
+    )
+    checks.append(
+        ValidationCheck(
+            name="intercompany_balance_after_supported_adjustments",
+            passed=residual == 0,
+            details=(
+                f"unresolved balance residual {residual} GBP after supported "
+                "remeasurement; no transit accrual is assumed"
+            ),
+            blocking=False,
+        )
     )
 
     result = IntercompanyReconciliation(
         us_invoice_total_usd=us_total,
         uk_invoice_total_usd=uk_total,
         matched_usd=matched_usd,
+        matched_uk_booked_gbp=matched_uk_gbp,
         unmatched_us_total_usd=unmatched_us_total,
         us_receivable_gbp=us_receivable_gbp,
         uk_recorded_payable_gbp=uk_recorded_payable_gbp,
@@ -204,7 +222,7 @@ def reconcile_intercompany(
         transit_gbp=transit_gbp,
         adjusted_payable_gbp=adjusted_payable_gbp,
         original_balance_difference_gbp=original_difference,
-        residual_after_resolution_gbp=residual,
+        residual_after_supported_adjustments_gbp=residual,
         matched_pnl_residual_gbp=matched_pnl_residual,
         full_pnl_residual_gbp=full_pnl_residual,
     )

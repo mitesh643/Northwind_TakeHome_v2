@@ -100,14 +100,6 @@
       ]
     },
     {
-      "subject": "IC-PNL-FX-RESIDUAL",
-      "disposition": "hold",
-      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
-      "evidence_refs": [
-        "data/intercompany.csv:2"
-      ]
-    },
-    {
       "subject": "INDIA-ACCEPTED-JOURNAL-NET-ASSETS",
       "disposition": "review",
       "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
@@ -118,6 +110,70 @@
     {
       "subject": "UK-HISTORY-UNRESOLVED",
       "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_us.csv:9"
+      ]
+    },
+    {
+      "subject": "CONSOLIDATED-TB-TRANSLATION-RESIDUAL",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/prior_year_group.csv#Opening group equity and translation reserve"
+      ]
+    },
+    {
+      "subject": "CONTROL-GROUP_PROFIT",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/intercompany.csv:6"
+      ]
+    },
+    {
+      "subject": "CONTROL-PROFIT_OWNERS",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/intercompany.csv:6"
+      ]
+    },
+    {
+      "subject": "CONTROL-TRANSLATION_RESERVE_MOVEMENT",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_us.csv:9"
+      ]
+    },
+    {
+      "subject": "CONTROL-TOTAL_ASSETS",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_uk.csv:3"
+      ]
+    },
+    {
+      "subject": "CONTROL-TOTAL_EQUITY",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_us.csv:9"
+      ]
+    },
+    {
+      "subject": "CONTROL-SGD_BANK_GBP",
+      "disposition": "review",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/tb_uk.csv:3"
+      ]
+    },
+    {
+      "subject": "BS-TRANSLATION-RESERVE-CLOSING",
+      "disposition": "review",
       "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
       "evidence_refs": [
         "data/tb_us.csv:9"

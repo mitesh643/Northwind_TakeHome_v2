@@ -7,7 +7,12 @@ from pathlib import Path
 from nwg_consolidation.ingestion import load_bundle
 from nwg_consolidation.journals import apply_posted_journals, review_journals
 from nwg_consolidation.consolidation import consolidate_phase2
-from nwg_consolidation.models import Phase1Result, Phase2Result, ValidationCheck
+from nwg_consolidation.models import (
+    Issue,
+    Phase1Result,
+    Phase2Result,
+    ValidationCheck,
+)
 from nwg_consolidation.agent import (
     live_llm_config_from_env,
     review_semantic_exceptions,
@@ -56,6 +61,68 @@ def run_phase2(data_dir: Path) -> tuple[Phase1Result, Phase2Result]:
     return phase1, phase2
 
 
+def _control_figure_issues(
+    figures: dict[str, object],
+    phase2: Phase2Result,
+) -> tuple[Issue, ...]:
+    reasons = {
+        "group_profit": (
+            "unresolved intercompany cutoff and held journal evidence prevent "
+            "a final group profit"
+        ),
+        "profit_owners": (
+            "profit attribution depends on the indeterminate group_profit"
+        ),
+        "translation_reserve_movement": (
+            "India translation is calculated, but the complete group CTA "
+            "roll-forward lacks the remaining US/UK historical evidence"
+        ),
+        "total_assets": (
+            "the GBP/SGD closing rate is missing, so UK SGD cash cannot be "
+            "translated at the required closing rate"
+        ),
+        "total_equity": (
+            "the complete group equity roll-forward and UK historical "
+            "acquisition evidence are unavailable"
+        ),
+        "sgd_bank_gbp": (
+            "the GBP/SGD closing rate is not supplied"
+        ),
+    }
+    source_issue_ids = {
+        "group_profit": "IC-INV-US-2291",
+        "profit_owners": "IC-INV-US-2291",
+        "translation_reserve_movement": "UK-HISTORY-UNRESOLVED",
+        "total_assets": "UK-SGD-CLOSING-RATE",
+        "total_equity": "UK-HISTORY-UNRESOLVED",
+        "sgd_bank_gbp": "UK-SGD-CLOSING-RATE",
+    }
+    issues_by_id = {issue.issue_id: issue for issue in phase2.issues}
+    issues = [
+        Issue(
+            issue_id=f"CONTROL-{figure.upper()}",
+            classification="indeterminate_control_figure",
+            message=f"{figure} is null: {reason}.",
+            source=issues_by_id[source_issue_ids[figure]].source,
+        )
+        for figure, reason in reasons.items()
+        if figures[figure] is None
+    ]
+    issues.append(
+        Issue(
+            issue_id="BS-TRANSLATION-RESERVE-CLOSING",
+            classification="indeterminate_statement_amount",
+            message=(
+                "balance_sheet account 3300 includes a supported India "
+                "movement, but its closing group balance is null because the "
+                "complete US/UK CTA roll-forward is unavailable"
+            ),
+            source=issues_by_id["UK-HISTORY-UNRESOLVED"].source,
+        )
+    )
+    return tuple(issues)
+
+
 def run_phase3(
     data_dir: Path,
     output_dir: Path,
@@ -64,29 +131,35 @@ def run_phase3(
     live_llm_config=None,
 ) -> dict:
     phase1, phase2 = run_phase2(data_dir)
-    combined_issues = (*phase1.issues, *phase2.issues)
-    config = live_llm_config or live_llm_config_from_env(enabled=live_llm)
-    recommendations = review_semantic_exceptions(combined_issues, config)
-
-    issue_path = write_issues(output_dir, combined_issues)
     tb_path = write_consolidated_tb(output_dir, phase2)
-    bs_path = write_balance_sheet(output_dir, phase2)
+    bs_path = write_balance_sheet(output_dir, phase2, phase1)
     pl_path = write_profit_and_loss(output_dir, phase2)
-    equity_path = write_changes_in_equity(output_dir)
+    equity_path = write_changes_in_equity(output_dir, phase1, phase2)
     elimination_path = write_eliminations(output_dir, phase2)
     control_figures, control_path = write_control_figures(
         output_dir, phase1, phase2, initials="ABC"
     )
-    transcript_path = write_agent_transcript(
+    control_issues = _control_figure_issues(control_figures, phase2)
+    combined_issues = (*phase1.issues, *phase2.issues, *control_issues)
+    config = live_llm_config or live_llm_config_from_env(enabled=live_llm)
+    recommendations = review_semantic_exceptions(combined_issues, config)
+    issue_path = write_issues(
         output_dir,
-        mode="live" if config.enabled and config.api_key else "deterministic",
-        provider=config.endpoint if config.enabled else "none",
+        combined_issues,
+        phase1.journal_decisions,
+    )
+    live_enabled = config.enabled and bool(config.api_key)
+    write_agent_transcript(
+        output_dir,
+        mode="live" if live_enabled else "deterministic",
+        provider="openai-compatible" if live_enabled else "none",
         model=config.model,
         recommendations=recommendations,
     )
     return {
         "phase1": phase1,
         "phase2": phase2,
+        "issues": combined_issues,
         "recommendations": recommendations,
         "paths": {
             "issues": issue_path,
@@ -130,17 +203,18 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    phase3_result = None
     if args.phase == "phase3":
-        phase3 = run_phase3(
+        phase3_result = run_phase3(
             args.data,
             args.output,
             live_llm=args.live_llm,
         )
-        result = phase3["phase1"]
-        phase2 = phase3["phase2"]
-        for name, path in phase3["paths"].items():
+        result = phase3_result["phase1"]
+        phase2 = phase3_result["phase2"]
+        for name, path in phase3_result["paths"].items():
             print(f"OUTPUT {name}: {path}")
-        print(f"AI recommendations: {len(phase3['recommendations'])}")
+        print(f"AI recommendations: {len(phase3_result['recommendations'])}")
     elif args.phase == "phase2":
         result, phase2 = run_phase2(args.data)
     else:
@@ -150,10 +224,15 @@ def main() -> int:
         decision.disposition.value for decision in result.journal_decisions
     )
     all_checks = list(result.checks)
-    all_issues = list(result.issues)
+    all_issues = (
+        list(phase3_result["issues"])
+        if phase3_result is not None
+        else list(result.issues)
+    )
     if phase2 is not None:
         all_checks.extend(phase2.checks)
-        all_issues.extend(phase2.issues)
+        if phase3_result is None:
+            all_issues.extend(phase2.issues)
     failed_checks = [check for check in all_checks if not check.passed]
     blocking_failures = [check for check in failed_checks if check.blocking]
     print(f"Entities loaded: {len(result.bundle.entities)}")

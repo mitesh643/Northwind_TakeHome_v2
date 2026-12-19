@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import shutil
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -82,6 +84,60 @@ def test_india_closing_net_assets_include_supported_journals() -> None:
     assert _two(phase2.acquisition.nci_profit_gbp) == Decimal("60858.06")
 
 
+def test_india_acquisition_profit_excludes_pre_acquisition_journals(
+    tmp_path: Path,
+) -> None:
+    mutated_data = tmp_path / "data"
+    shutil.copytree(DATA, mutated_data)
+    adjustments = mutated_data / "adjustments.json"
+    payload = json.loads(adjustments.read_text(encoding="utf-8"))
+    journal = next(entry for entry in payload["entries"] if entry["id"] == "JE-012")
+    journal["date"] = "2024-06-30"
+    adjustments.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    _, phase2 = run_phase2(mutated_data)
+    india_h2_profit = -sum(
+        (
+            record.local_amount
+            for record in phase2.consolidated_records
+            if record.entity_id == "IN" and record.statement == "PL"
+        ),
+        Decimal(0),
+    )
+
+    assert phase2.acquisition.post_acquisition_profit_inr == india_h2_profit
+
+
+def test_india_acquisition_profit_uses_mapped_pl_journals(
+    tmp_path: Path,
+) -> None:
+    mutated_data = tmp_path / "data"
+    shutil.copytree(DATA, mutated_data)
+    mapping = mutated_data / "map_in.csv"
+    mapping.write_text(
+        mapping.read_text(encoding="utf-8")
+        + "IN-TEST-REV,Test revenue mapping,4200\n",
+        encoding="utf-8",
+    )
+    adjustments = mutated_data / "adjustments.json"
+    payload = json.loads(adjustments.read_text(encoding="utf-8"))
+    journal = next(entry for entry in payload["entries"] if entry["id"] == "JE-012")
+    journal["lines"][0]["account"] = "IN-TEST-REV"
+    adjustments.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    _, phase2 = run_phase2(mutated_data)
+    india_h2_profit = -sum(
+        (
+            record.local_amount
+            for record in phase2.consolidated_records
+            if record.entity_id == "IN" and record.statement == "PL"
+        ),
+        Decimal(0),
+    )
+
+    assert phase2.acquisition.post_acquisition_profit_inr == india_h2_profit
+
+
 def test_intercompany_population_and_missing_invoice_are_visible() -> None:
     _, phase2 = run_phase2(DATA)
     classifications = {issue.classification for issue in phase2.issues}
@@ -99,22 +155,42 @@ def test_intercompany_population_and_missing_invoice_are_visible() -> None:
         if record.adjustment == "matched intercompany P&L exchange difference"
     ]
     assert len(residual) == 1
-    assert _two(residual[0].gbp_amount) == Decimal("1966.21")
+    assert _two(residual[0].gbp_amount) == Decimal("-2124.83")
+    matched_eliminations = [
+        record for record in phase2.consolidated_records
+        if record.adjustment in {
+            "matched intercompany P&L elimination",
+            "matched intercompany P&L exchange difference",
+        }
+    ]
+    assert sum(
+        (record.gbp_amount for record in matched_eliminations),
+        Decimal(0),
+    ) == 0
 
 
-def test_intercompany_income_elimination_reconciles_to_zero() -> None:
-    _, phase2 = run_phase2(DATA)
+def test_intercompany_income_elimination_leaves_unmatched_invoice_visible() -> None:
+    phase1, phase2 = run_phase2(DATA)
 
     income_records = [
         record for record in phase2.consolidated_records
         if record.group_account == "4200"
     ]
 
-    assert len(income_records) == 2
-    assert sum(
+    average_rate = get_gbp_cross_rate(phase1.bundle, "USD", "average")
+    assert average_rate is not None
+    expected_unmatched_income = (
+        -phase2.intercompany.unmatched_us_total_usd / average_rate
+    )
+    actual_unmatched_income = sum(
         (record.gbp_amount for record in income_records),
         Decimal(0),
-    ) == 0
+    )
+    assert _two(actual_unmatched_income) == _two(expected_unmatched_income)
+    assert not any(
+        record.adjustment == "UK year-end intercompany transit"
+        for record in phase2.consolidated_records
+    )
 
 
 def test_india_consolidated_profit_uses_only_h2_months_and_journals() -> None:
@@ -213,15 +289,97 @@ def test_goodwill_and_nci_are_both_recorded_once() -> None:
     goodwill = [
         record for record in phase2.consolidated_records
         if record.group_account == "1700"
+        and record.adjustment == "acquisition accounting"
     ]
     nci = [
         record for record in phase2.consolidated_records
         if record.group_account == "3400"
+        and record.adjustment == "acquisition accounting"
     ]
     assert len(goodwill) == 1
     assert len(nci) == 1
     assert goodwill[0].local_amount == Decimal("147600000")
-    assert nci[0].local_amount == Decimal("142160000")
+    assert nci[0].local_amount == Decimal("-142160000")
+
+
+def test_group_equity_uses_historical_opening_balances() -> None:
+    _, phase2 = run_phase2(DATA)
+    opening_equity = {
+        record.group_account: record
+        for record in phase2.consolidated_records
+        if record.entity_id == "GROUP"
+        and record.adjustment == "opening group equity"
+    }
+
+    assert opening_equity["3100"].gbp_amount == Decimal("-1250000.00")
+    assert opening_equity["3200"].gbp_amount == Decimal("-12604747.93")
+    assert opening_equity["3300"].gbp_amount == Decimal("-412350.00")
+    assert not any(
+        record.entity_id in {"US", "UK"}
+        and record.group_account in {"3100", "3200"}
+        for record in phase2.consolidated_records
+    )
+
+
+def test_india_acquisition_elimination_and_translation_bridge() -> None:
+    phase1, phase2 = run_phase2(DATA)
+    acquisition = phase2.acquisition
+    spot = get_gbp_cross_rate(phase1.bundle, "INR", "spot")
+    h2 = get_gbp_cross_rate(phase1.bundle, "INR", "h2_average")
+    closing = get_gbp_cross_rate(phase1.bundle, "INR", "closing")
+    assert spot is not None
+    assert h2 is not None
+    assert closing is not None
+
+    acquisition_entry = (
+        acquisition.net_assets_completion_gbp
+        + acquisition.goodwill_gbp_at_acquisition
+        - acquisition.consideration_gbp_spot
+        - acquisition.nci_completion_gbp
+    )
+    assert acquisition_entry == 0
+    assert acquisition.net_assets_completion_gbp == (
+        Decimal("678000000") / spot
+    )
+    assert acquisition.goodwill_gbp_closing == (
+        acquisition.goodwill_inr / closing
+    )
+    assert _two(acquisition.post_acquisition_profit_gbp) == Decimal(
+        "304290.31"
+    )
+    assert _two(acquisition.net_assets_translation_gbp) == Decimal(
+        "-108544.12"
+    )
+    assert _two(acquisition.nci_translation_gbp) == Decimal("-21708.82")
+    assert _two(acquisition.parent_translation_gbp) == Decimal("-110780.13")
+    assert _two(
+        acquisition.nci_completion_gbp
+        + acquisition.nci_profit_gbp
+        + acquisition.nci_translation_gbp
+    ) == _two(acquisition.nci_gbp_closing)
+
+    india_equity = [
+        record for record in phase2.consolidated_records
+        if record.entity_id == "IN"
+        and record.local_account_code in {"IN-SC", "IN-RE"}
+    ]
+    assert {record.rate_type for record in india_equity} == {"spot"}
+    assert sum(
+        (
+            record.gbp_amount
+            for record in phase2.consolidated_records
+            if record.group_account == "1610"
+        ),
+        Decimal(0),
+    ) == 0
+    assert next(
+        check for check in phase2.checks
+        if check.name == "india_acquisition_elimination_balances"
+    ).passed
+    assert next(
+        check for check in phase2.checks
+        if check.name == "india_pre_acquisition_equity_elimination"
+    ).passed
 
 
 def test_phase2_preserves_source_files() -> None:
@@ -231,18 +389,20 @@ def test_phase2_preserves_source_files() -> None:
     assert _data_hashes() == before
 
 
-def test_supported_intercompany_reconciliation_reaches_zero_residual() -> None:
+def test_intercompany_reconciliation_keeps_unsupported_transit_unresolved() -> None:
     _, phase2 = run_phase2(DATA)
 
     reconciliation = phase2.intercompany
     assert _two(reconciliation.us_receivable_gbp) == Decimal("510774.14")
     assert reconciliation.uk_recorded_payable_gbp == Decimal("490707.72")
     assert _two(reconciliation.remeasurement_gbp) == Decimal("11957.88")
-    assert _two(reconciliation.transit_gbp) == Decimal("8108.54")
-    assert _two(reconciliation.adjusted_payable_gbp) == Decimal("510774.14")
+    assert reconciliation.transit_gbp == Decimal("0")
+    assert _two(reconciliation.adjusted_payable_gbp) == Decimal("502665.60")
     assert _two(reconciliation.original_balance_difference_gbp) == Decimal(
         "20066.42"
     )
-    assert _two(reconciliation.residual_after_resolution_gbp) == Decimal("0.00")
+    assert _two(
+        reconciliation.residual_after_supported_adjustments_gbp
+    ) == Decimal("8108.54")
     assert _two(reconciliation.matched_pnl_residual_gbp) == Decimal("2124.83")
-    assert _two(reconciliation.full_pnl_residual_gbp) == Decimal("1966.21")
+    assert _two(reconciliation.full_pnl_residual_gbp) == Decimal("10074.75")

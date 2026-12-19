@@ -13,8 +13,6 @@ US,2200,Accruals,2200,Accruals,BS,USD,-420000.00,-335195.53,1.2530,closing,data/
 US,2300,Deferred income,2300,Deferred income,BS,USD,-380000.00,-303272.15,1.2530,closing,data/tb_us.csv,13,
 US,2400,Income tax payable,2400,Income tax payable,BS,USD,-310000.00,-247406.23,1.2530,closing,data/tb_us.csv,14,
 US,2500,Bank loan,2500,Borrowings,BS,USD,-3500000.00,-2793296.09,1.2530,closing,data/tb_us.csv,15,
-US,3100,Share capital,3100,Share capital,BS,USD,-2000000.00,-1596169.19,1.2530,closing,data/tb_us.csv,16,
-US,3200,Retained earnings,3200,Retained earnings,BS,USD,-14069373.43,-11228550.22,1.2530,closing,data/tb_us.csv,17,
 US,4100,Revenue,4100,Revenue,PL,USD,-18400000.00,-14397496.09,1.2780,average,data/tb_us.csv,18,
 US,4200,Management fee income - intercompany,4200,Intercompany management fee income,PL,USD,-640000.00,-500782.47,1.2780,average,data/tb_us.csv,19,
 US,5100,Cost of sales,5100,Cost of sales,PL,USD,9850000.00,7707355.24,1.2780,average,data/tb_us.csv,20,
@@ -36,8 +34,6 @@ UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-490707.72,-49070
 UK,2109,Accruals,2200,Accruals,BS,GBP,-41500.00,-41500.00,1,local GBP,data/tb_uk.csv,11,
 UK,2310,Deferred income,2300,Deferred income,BS,GBP,-180000.00,-180000.00,1,local GBP,data/tb_uk.csv,12,
 UK,2202,Corporation tax,2400,Income tax payable,BS,GBP,-215000.00,-215000.00,1,local GBP,data/tb_uk.csv,13,
-UK,3000,Share capital,3100,Share capital,BS,GBP,-1000000.00,-1000000.00,1,local GBP,data/tb_uk.csv,14,
-UK,3200,Profit and loss reserve,3200,Retained earnings,BS,GBP,-1641510.00,-1641510.00,1,local GBP,data/tb_uk.csv,15,
 UK,4000,Sales,4100,Revenue,PL,GBP,-9850000.00,-9850000.00,1,local GBP,data/tb_uk.csv,16,
 UK,5000,Cost of sales,5100,Cost of sales,PL,GBP,5120000.00,5120000.00,1,local GBP,data/tb_uk.csv,17,
 UK,7000,Gross wages,6100,Staff costs,PL,GBP,812500.00,812500.00,1,local GBP,data/tb_uk.csv,18,
@@ -57,8 +53,8 @@ IN,IN-AP,Sundry creditors,2100,Trade payables,BS,INR,-168000000.00,-1565968.38,1
 IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-41000000.00,-382170.85,107.281860,closing,data/tb_in.csv,9,
 IN,IN-TAX,Income tax payable,2400,Income tax payable,BS,INR,-33000000.00,-307600.93,107.281860,closing,data/tb_in.csv,10,
 IN,IN-TL,Term loan - SBI,2500,Borrowings,BS,INR,-120000000.00,-1118548.84,107.281860,closing,data/tb_in.csv,11,
-IN,IN-SC,Equity share capital,3100,Share capital,BS,INR,-250000000.00,-2330310.08,107.281860,closing,data/tb_in.csv,12,
-IN,IN-RE,Reserves and surplus (opening 1 Apr 2024),3200,Retained earnings,BS,INR,-410000000.00,-3821708.53,107.281860,closing,data/tb_in.csv,13,
+IN,IN-SC,Equity share capital,3100,Share capital,BS,INR,-250000000.00,-2370867.05,105.446655,spot,data/tb_in.csv,12,
+IN,IN-RE,Reserves and surplus (opening 1 Apr 2024),3200,Retained earnings,BS,INR,-410000000.00,-3888221.96,105.446655,spot,data/tb_in.csv,13,
 US,6100,Staff costs,6100,Staff costs,PL,USD,85000.00,66510.17,1.2780,average,data/adjustments.json,1,JE-001
 US,2200,Accruals,2200,Accruals,BS,USD,-85000.00,-67837.19,1.2530,closing,data/adjustments.json,2,JE-001
 US,6400,Depreciation,6400,Depreciation,PL,USD,42000.00,32863.85,1.2780,average,data/adjustments.json,1,JE-002
@@ -81,6 +77,10 @@ IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-1850000.00,-17244.29,107
 IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-2400000.00,-22370.98,107.281860,closing,data/adjustments.json,2,JE-013
 IN,IN-ACR,Provisions and accruals,2200,Accruals,BS,INR,-2700000.00,-25167.35,107.281860,closing,data/adjustments.json,2,JE-018
 IN,IN-ACD,Accumulated depreciation,1510,"Property, plant and equipment - accumulated depreciation",BS,INR,-2250000.00,-20972.79,107.281860,closing,data/adjustments.json,2,JE-020
+GROUP,3100,Share capital,3100,Share capital,BS,GBP,-1250000.00,-1250000.00,1,historical opening group equity,data/prior_year_group.csv,2,opening group equity
+GROUP,3200,Retained earnings,3200,Retained earnings,BS,GBP,-12604747.93,-12604747.93,1,historical opening group equity,data/prior_year_group.csv,3,opening group equity
+GROUP,3300,Translation reserve,3300,Translation reserve,BS,GBP,-412350.00,-412350.00,1,historical opening group equity,data/prior_year_group.csv,4,opening group equity
+GROUP,3400,Non-controlling interest,3400,Non-controlling interest,BS,GBP,0.00,0.00,1,historical opening group equity,data/prior_year_group.csv,5,opening group equity
 IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-65550000.00,-608116.76,107.791800,h2_average,data/in_pl_monthly.csv,5,
 IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-69920000.00,-648657.88,107.791800,h2_average,data/in_pl_monthly.csv,6,
 IN,IN-REV,Revenue from operations,4100,Revenue,PL,INR,-74290000.00,-689198.99,107.791800,h2_average,data/in_pl_monthly.csv,7,
@@ -137,12 +137,15 @@ IN,IN-FIN,Finance costs,7100,Finance costs,PL,INR,2700000.00,25048.29,107.791800
 IN,IN-DEP,Depreciation and amortisation,6400,Depreciation,PL,INR,2250000.00,20873.57,107.791800,h2_average journal,data/adjustments.json,1,JE-020
 UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-11957.8825538707102952913009,-11957.88,1,closing remeasurement,data/tb_uk.csv,10,UK USD payable remeasurement
 UK,7300,UK USD payable remeasurement,7300,Foreign exchange gains and losses,PL,GBP,11957.8825538707102952913009,11957.88,1,closing remeasurement,data/tb_uk.csv,10,UK USD payable remeasurement
-UK,2150,Due to Northwind Inc,2150,Intercompany payables,BS,GBP,-8108.539505187549880287310455,-8108.54,1,closing transit invoice,data/intercompany.csv,6,UK year-end intercompany transit
-UK,8210,Transit management charges,6300,Intercompany management fees,PL,GBP,8108.539505187549880287310455,8108.54,1,closing transit invoice,data/intercompany.csv,6,UK year-end intercompany transit
-GROUP,1250,Intercompany receivable elimination,1250,Intercompany receivables,BS,USD,-640000.00,-510774.14,1.2530,closing elimination,data/intercompany.csv,2,matched intercompany balance elimination
-GROUP,2150,Intercompany payable elimination,2150,Intercompany payables,BS,GBP,510774.1420590582601755786114,510774.14,1,remeasured elimination,data/intercompany.csv,2,matched intercompany balance elimination
-GROUP,4200,Intercompany income elimination,4200,Intercompany management fee income,PL,USD,640000.00,500782.47,1.2780,average elimination,data/intercompany.csv,2,matched intercompany P&L elimination
-GROUP,6300,Intercompany expense elimination,6300,Intercompany management fees,PL,GBP,-498816.2595051875498802873105,-498816.26,1,booked elimination,data/intercompany.csv,2,matched intercompany P&L elimination
-GROUP,7300,Matched intercompany P&L exchange difference,7300,Foreign exchange gains and losses,PL,GBP,1966.2131082709790711993875,1966.21,1,policy 7300 residual,data/intercompany.csv,2,matched intercompany P&L exchange difference
-IN,GOODWILL,India goodwill,1700,Goodwill,BS,INR,147600000.0,1375815.07,107.281860,closing,data/tb_in.csv,12,acquisition accounting
-IN,NCI,Non-controlling interest,3400,Non-controlling interest,BS,INR,142160000.000,1325107.53,107.281860,closing,data/tb_in.csv,12,acquisition accounting
+GROUP,1250,Intercompany receivable elimination,1250,Intercompany receivables,BS,USD,-629840.00,-502665.60,1.2530,closing elimination,data/intercompany.csv,2,matched intercompany balance elimination
+GROUP,2150,Intercompany payable elimination,2150,Intercompany payables,BS,GBP,502665.6025538707102952913009,502665.60,1,remeasured elimination,data/intercompany.csv,2,matched intercompany balance elimination
+GROUP,4200,Intercompany income elimination,4200,Intercompany management fee income,PL,USD,629840.00,492832.55,1.2780,average elimination,data/intercompany.csv,2,matched intercompany P&L elimination
+GROUP,6300,Intercompany expense elimination,6300,Intercompany management fees,PL,GBP,-490707.72,-490707.72,1,booked elimination,data/intercompany.csv,2,matched intercompany P&L elimination
+GROUP,7300,Matched intercompany P&L exchange difference,7300,Foreign exchange gains and losses,PL,GBP,-2124.8308607198748043818466,-2124.83,1,balancing 7300 elimination,data/intercompany.csv,2,matched intercompany P&L exchange difference
+IN,PRE-ACQUISITION-PROFIT,Profit for 1 April to 30 June 2024,3200,Retained earnings,BS,INR,-18000000,-170702.43,105.446655,acquisition spot,data/acquisition_note.md,,acquisition pre-acquisition equity
+GROUP,IN-SC-ELIMINATION,India share capital elimination,3100,Share capital,BS,INR,250000000,2370867.05,105.446655,acquisition spot elimination,data/acquisition_note.md,,India acquisition equity elimination
+GROUP,IN-RE-ELIMINATION,India pre-acquisition reserves elimination,3200,Retained earnings,BS,INR,428000000,4058924.39,105.446655,acquisition spot elimination,data/acquisition_note.md,,India acquisition equity elimination
+GROUP,1610-ELIMINATION,India investment elimination,1610,Investments in subsidiaries - India,BS,USD,-8274373.43,-6603649.98,1.2530,closing elimination,data/tb_us.csv,10,India acquisition investment elimination
+IN,GOODWILL,India goodwill,1700,Goodwill,BS,INR,147600000.0,1375815.07,107.281860,closing,data/acquisition_note.md,,acquisition accounting
+IN,NCI,Non-controlling interest,3400,Non-controlling interest,BS,INR,-142160000.000,-1325107.53,107.281860,closing,data/acquisition_note.md,,acquisition accounting
+GROUP,3300-INDIA-CTA,India translation reserve movement,3300,Translation reserve,BS,GBP,110780.1343535479732335499266,110780.13,1,historical-to-closing translation,data/acquisition_note.md,,acquisition India translation movement

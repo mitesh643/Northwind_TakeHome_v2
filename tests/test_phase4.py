@@ -177,6 +177,22 @@ def test_mutated_ownership_changes_nci_and_goodwill(tmp_path: Path) -> None:
     assert phase2.acquisition.nci_completion_inr == Decimal("203400000")
     assert phase2.acquisition.goodwill_inr == Decimal("215400000")
     assert phase2.acquisition.nci_closing_inr == Decimal("213240000")
+    reports = tmp_path / "reports"
+    run_phase3(mutated_data, reports)
+    balance_sheet = json.loads(
+        (reports / "balance_sheet.json").read_text(encoding="utf-8")
+    )
+    nci_line = next(
+        row for row in balance_sheet["equity"]
+        if row["account_code"] == "3400"
+    )
+    assert nci_line["amount_gbp"] == float(
+        phase2.acquisition.nci_gbp_closing.quantize(Decimal("0.01"))
+    )
+    assert "20%" not in nci_line["basis"]
+    assert present_statement_amount("BS", "3400", Decimal("100")) == Decimal(
+        "-100"
+    )
 
 
 def test_mutated_intercompany_population_is_detected(tmp_path: Path) -> None:
@@ -237,7 +253,11 @@ def test_journal_mutation_changes_disposition(tmp_path: Path) -> None:
 
 def test_statement_presentation_handles_abnormal_and_contra_balances() -> None:
     assert present_statement_amount("PL", "4100", Decimal("-100")) == Decimal("100")
+    assert present_statement_amount("PL", "4100", Decimal("100")) == Decimal("-100")
+    assert present_statement_amount("PL", "4200", Decimal("100")) == Decimal("-100")
     assert present_statement_amount("BS", "1510", Decimal("-100")) == Decimal("-100")
+    assert present_statement_amount("BS", "1510", Decimal("100")) == Decimal("100")
     assert present_statement_amount("BS", "2100", Decimal("-100")) == Decimal("100")
     assert present_statement_amount("BS", "2100", Decimal("100")) == Decimal("-100")
     assert present_statement_amount("BS", "3100", Decimal("-100")) == Decimal("100")
+    assert present_statement_amount("BS", "3100", Decimal("100")) == Decimal("-100")

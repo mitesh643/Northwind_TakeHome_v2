@@ -8,6 +8,11 @@
       "amount_gbp": 28301607.81
     },
     {
+      "account_code": "4200",
+      "account_name": "Intercompany management fee income",
+      "amount_gbp": 7949.92
+    },
+    {
       "account_code": "5100",
       "account_name": "Cost of sales",
       "amount_gbp": 15216592.61
@@ -21,6 +26,11 @@
       "account_code": "6200",
       "account_name": "Rent and occupancy",
       "amount_gbp": 789466.86
+    },
+    {
+      "account_code": "6300",
+      "account_name": "Intercompany management fees",
+      "amount_gbp": 0.0
     },
     {
       "account_code": "6400",
@@ -40,7 +50,7 @@
     {
       "account_code": "7300",
       "account_name": "Foreign exchange gains and losses",
-      "amount_gbp": 13924.1
+      "amount_gbp": 9833.05
     },
     {
       "account_code": "8100",
@@ -48,6 +58,12 @@
       "amount_gbp": 1051738.12
     }
   ],
+  "revenue_basis": {
+    "external_revenue_account": "4100",
+    "unresolved_internal_income_account": "4200",
+    "unresolved_internal_income_gbp": 7949.92,
+    "included_in_external_revenue": false
+  },
   "status": "partial",
-  "reason": "Final group profit depends on unresolved intercompany cutoff, SGD closing FX, journal holds and UK historical equity"
+  "reason": "External revenue is account 4100. Unresolved internal income in account 4200 is shown separately and is not included in external revenue; final group profit also depends on held journal evidence."
 }

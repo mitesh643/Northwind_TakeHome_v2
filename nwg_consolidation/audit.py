@@ -1,14 +1,29 @@
 from __future__ import annotations
 
 import json
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
-from nwg_consolidation.models import AgentRecommendation, Issue
+from nwg_consolidation.models import (
+    AgentRecommendation,
+    Disposition,
+    Issue,
+    JournalDecision,
+)
+
+_REPORTING_QUANTUM = Decimal("0.01")
 
 
-def issues_as_dict(issues: tuple[Issue, ...]) -> list[dict]:
+def issues_as_dict(
+    issues: tuple[Issue, ...],
+    journal_decisions: tuple[JournalDecision, ...] = (),
+) -> list[dict]:
     result: list[dict] = []
     seen: set[str] = set()
+    decisions_by_id = {
+        decision.journal_id: decision
+        for decision in journal_decisions
+    }
     for issue in issues:
         if issue.issue_id in seen:
             continue
@@ -18,25 +33,57 @@ def issues_as_dict(issues: tuple[Issue, ...]) -> list[dict]:
             source = f"{source}:{issue.source.row}"
         if issue.source.record_id:
             source = f"{source}#{issue.source.record_id}"
+        decision = decisions_by_id.get(issue.source.record_id or "")
+        if decision is not None:
+            action = {
+                Disposition.POST: "posted",
+                Disposition.REJECT: "blocked",
+                Disposition.HOLD: "held",
+            }[decision.disposition]
+        elif issue.classification == "supported_mapping_correction":
+            action = "corrected_in_memory"
+        elif issue.classification == "supported_adjustment":
+            action = "included"
+        else:
+            action = "flagged"
         result.append(
             {
                 "issue_id": issue.issue_id,
                 "classification": issue.classification,
-                "amount": str(issue.amount) if issue.amount is not None else None,
+                "system_action": action,
+                "amount": (
+                    str(
+                        issue.amount.quantize(
+                            _REPORTING_QUANTUM,
+                            rounding=ROUND_HALF_UP,
+                        )
+                    )
+                    if issue.amount is not None
+                    else None
+                ),
                 "currency": issue.currency,
                 "source": source,
                 "message": issue.message,
+                **(
+                    {"journal_disposition": decision.disposition.value}
+                    if decision is not None
+                    else {}
+                ),
             }
         )
     result.sort(key=lambda item: item["issue_id"])
     return result
 
 
-def write_issues(output_dir: Path, issues: tuple[Issue, ...]) -> Path:
+def write_issues(
+    output_dir: Path,
+    issues: tuple[Issue, ...],
+    journal_decisions: tuple[JournalDecision, ...] = (),
+) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "issues.json"
     path.write_text(
-        json.dumps(issues_as_dict(issues), indent=2) + "\n",
+        json.dumps(issues_as_dict(issues, journal_decisions), indent=2) + "\n",
         encoding="utf-8",
     )
     return path

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "northwind-consolidation"
 version = "0.1.0"
-description = "Deterministic Phase 1 validation for the Northwind take-home data"
+description = "Source-traceable multi-entity Northwind financial consolidation"
 requires-python = ">=3.11"
 dependencies = []
 

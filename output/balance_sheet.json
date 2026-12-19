@@ -15,7 +15,7 @@
     {
       "account_code": "1250",
       "account_name": "Intercompany receivables",
-      "amount_gbp": 0.0
+      "amount_gbp": 8108.54
     },
     {
       "account_code": "1300",
@@ -45,7 +45,7 @@
     {
       "account_code": "1610",
       "account_name": "Investments in subsidiaries - India",
-      "amount_gbp": 6603649.98
+      "amount_gbp": 0.0
     },
     {
       "account_code": "1700",
@@ -89,19 +89,32 @@
     {
       "account_code": "3100",
       "account_name": "Share capital",
-      "amount_gbp": 4926479.28
+      "amount_gbp": 1250000.0,
+      "basis": "historical opening group balance",
+      "reason": "Uses the supplied opening group share capital; subsidiary share capital is not added to parent share capital."
     },
     {
       "account_code": "3200",
       "account_name": "Retained earnings",
-      "amount_gbp": 16691768.76
+      "amount_gbp": null,
+      "opening_amount_gbp": 12604747.93,
+      "reason": "Closing retained earnings are indeterminate because final owner-attributable group profit and other equity movements are unresolved."
+    },
+    {
+      "account_code": "3300",
+      "account_name": "Translation reserve",
+      "amount_gbp": null,
+      "opening_amount_gbp": 412350.0,
+      "supported_india_movement_gbp": -110780.13,
+      "reason": "The India movement is supported, but closing group CTA is indeterminate because other historical translation movements cannot be completed from the supplied evidence."
     },
     {
       "account_code": "3400",
       "account_name": "Non-controlling interest",
-      "amount_gbp": 1325107.53
+      "amount_gbp": 1325107.53,
+      "basis": "Proportionate share of adjusted India closing net assets at closing rate"
     }
   ],
   "status": "partial",
-  "reason": "UK historical equity/elimination and total equity movements remain indeterminate"
+  "reason": "Opening group equity is preserved at historical amounts; unsupported closing retained earnings and CTA remain null."
 }

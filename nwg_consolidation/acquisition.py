@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -146,6 +147,9 @@ def calculate_india_acquisition(
     parent_share = completion_net_assets_inr * share_pct
     nci_completion = completion_net_assets_inr * nci_pct
     goodwill = consideration_inr - parent_share
+    completion_net_assets_gbp = completion_net_assets_inr / gbp_inr_spot
+    nci_completion_gbp = nci_completion / gbp_inr_spot
+    goodwill_gbp_at_acquisition = goodwill / gbp_inr_spot
     goodwill_gbp = goodwill / gbp_inr_closing
 
     monthly_rows = [
@@ -171,21 +175,21 @@ def calculate_india_acquisition(
     )
     monthly_h2_profit = monthly_revenue - monthly_expenses
 
+    h2_start = date(2024, 7, 1)
+    h2_end = date(2024, 12, 31)
+    india_h2_journal_ids = {
+        journal.journal_id
+        for journal in bundle.journals
+        if journal.entity_id == "IN"
+        and h2_start <= journal.journal_date <= h2_end
+    }
     accepted_india_journal_profit_effect = Decimal(0)
     for record in adjusted_ledger:
-        if record.journal_id is None or record.entity_id != "IN":
-            continue
-        if record.group_code not in {
-            "4100",
-            "5100",
-            "6100",
-            "6200",
-            "6400",
-            "6500",
-            "7100",
-            "7300",
-            "8100",
-        }:
+        if (
+            record.entity_id != "IN"
+            or record.journal_id not in india_h2_journal_ids
+            or record.group_code is None
+        ):
             continue
         account = bundle.group_accounts.get(record.group_code)
         if account is not None and account.statement == "PL":
@@ -194,9 +198,32 @@ def calculate_india_acquisition(
     post_acquisition_profit = monthly_h2_profit + accepted_india_journal_profit_effect
     closing_net_assets = completion_net_assets_inr + post_acquisition_profit
     nci_profit = post_acquisition_profit * nci_pct
+    post_acquisition_profit_gbp = post_acquisition_profit / gbp_inr_h2
     nci_profit_gbp = nci_profit / gbp_inr_h2
     nci_closing = closing_net_assets * nci_pct
     nci_gbp = nci_closing / gbp_inr_closing
+    closing_net_assets_gbp = closing_net_assets / gbp_inr_closing
+    net_assets_translation_gbp = (
+        closing_net_assets_gbp
+        - completion_net_assets_gbp
+        - post_acquisition_profit_gbp
+    )
+    nci_translation_gbp = (
+        nci_gbp - nci_completion_gbp - nci_profit_gbp
+    )
+    parent_net_assets_translation_gbp = (
+        net_assets_translation_gbp - nci_translation_gbp
+    )
+    goodwill_translation_gbp = goodwill_gbp - goodwill_gbp_at_acquisition
+    parent_translation_gbp = (
+        parent_net_assets_translation_gbp + goodwill_translation_gbp
+    )
+    acquisition_journal_balance_gbp = (
+        completion_net_assets_gbp
+        + goodwill_gbp_at_acquisition
+        - consideration_gbp
+        - nci_completion_gbp
+    )
 
     checks.append(
         ValidationCheck(
@@ -216,6 +243,52 @@ def calculate_india_acquisition(
             name="india_goodwill_formula",
             passed=goodwill == consideration_inr - parent_share,
             details=f"goodwill {goodwill} INR",
+            blocking=True,
+        )
+    )
+    checks.append(
+        ValidationCheck(
+            name="india_acquisition_elimination_balances",
+            passed=acquisition_journal_balance_gbp == 0,
+            details=(
+                "at the 1 July 2024 spot rate, completion net assets plus "
+                "goodwill equal consideration plus completion NCI; "
+                f"unrounded difference {acquisition_journal_balance_gbp} GBP"
+            ),
+            blocking=True,
+        )
+    )
+    checks.append(
+        ValidationCheck(
+            name="india_nci_closing_rollforward",
+            passed=(
+                nci_completion_gbp
+                + nci_profit_gbp
+                + nci_translation_gbp
+                == nci_gbp
+            ),
+            details=(
+                f"completion NCI {nci_completion_gbp} GBP; post-acquisition "
+                f"profit {nci_profit_gbp} GBP; translation "
+                f"{nci_translation_gbp} GBP; closing NCI {nci_gbp} GBP"
+            ),
+            blocking=True,
+        )
+    )
+    checks.append(
+        ValidationCheck(
+            name="india_translation_attribution",
+            passed=(
+                parent_net_assets_translation_gbp
+                + nci_translation_gbp
+                == net_assets_translation_gbp
+            ),
+            details=(
+                f"net-assets translation {net_assets_translation_gbp} GBP "
+                f"attributed to owners {parent_net_assets_translation_gbp} "
+                f"GBP and NCI {nci_translation_gbp} GBP; goodwill translation "
+                f"{goodwill_translation_gbp} GBP is attributable to owners"
+            ),
             blocking=True,
         )
     )
@@ -243,14 +316,24 @@ def calculate_india_acquisition(
         consideration_usd=consideration_usd,
         consideration_gbp_spot=consideration_gbp,
         net_assets_completion_inr=completion_net_assets_inr,
+        net_assets_completion_gbp=completion_net_assets_gbp,
         parent_share_completion_inr=parent_share,
         nci_completion_inr=nci_completion,
+        nci_completion_gbp=nci_completion_gbp,
         goodwill_inr=goodwill,
+        goodwill_gbp_at_acquisition=goodwill_gbp_at_acquisition,
         goodwill_gbp_closing=goodwill_gbp,
         post_acquisition_profit_inr=post_acquisition_profit,
+        post_acquisition_profit_gbp=post_acquisition_profit_gbp,
         nci_profit_inr=nci_profit,
         nci_profit_gbp=nci_profit_gbp,
         closing_net_assets_inr=closing_net_assets,
+        closing_net_assets_gbp=closing_net_assets_gbp,
+        net_assets_translation_gbp=net_assets_translation_gbp,
+        parent_net_assets_translation_gbp=parent_net_assets_translation_gbp,
+        nci_translation_gbp=nci_translation_gbp,
+        goodwill_translation_gbp=goodwill_translation_gbp,
+        parent_translation_gbp=parent_translation_gbp,
         nci_closing_inr=nci_closing,
         nci_gbp_closing=nci_gbp,
     )

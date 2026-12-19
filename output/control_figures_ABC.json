@@ -12,11 +12,11 @@
     "original_difference_gbp": 20066.42,
     "breakdown": {
       "remeasurement_gbp": 11957.88,
-      "transit_gbp": 8108.54
+      "transit_gbp": 0.0
     },
-    "residual_after_resolution_gbp": 0.0,
+    "residual_after_supported_adjustments_gbp": 8108.54,
     "matched_pnl_residual_gbp": 2124.83,
-    "full_pnl_residual_gbp": 1966.21
+    "full_pnl_residual_gbp": 10074.75
   },
   "sgd_bank_gbp": null,
   "journals": {

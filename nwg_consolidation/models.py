@@ -201,6 +201,7 @@ class ConsolidatedRecord:
     rate_type: str
     source: SourceRef
     adjustment: str | None = None
+    supporting_sources: tuple[SourceRef, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -209,14 +210,24 @@ class AcquisitionResult:
     consideration_usd: Decimal
     consideration_gbp_spot: Decimal
     net_assets_completion_inr: Decimal
+    net_assets_completion_gbp: Decimal
     parent_share_completion_inr: Decimal
     nci_completion_inr: Decimal
+    nci_completion_gbp: Decimal
     goodwill_inr: Decimal
+    goodwill_gbp_at_acquisition: Decimal
     goodwill_gbp_closing: Decimal
     post_acquisition_profit_inr: Decimal
+    post_acquisition_profit_gbp: Decimal
     nci_profit_inr: Decimal
     nci_profit_gbp: Decimal
     closing_net_assets_inr: Decimal
+    closing_net_assets_gbp: Decimal
+    net_assets_translation_gbp: Decimal
+    parent_net_assets_translation_gbp: Decimal
+    nci_translation_gbp: Decimal
+    goodwill_translation_gbp: Decimal
+    parent_translation_gbp: Decimal
     nci_closing_inr: Decimal
     nci_gbp_closing: Decimal
 
@@ -226,6 +237,7 @@ class IntercompanyReconciliation:
     us_invoice_total_usd: Decimal
     uk_invoice_total_usd: Decimal
     matched_usd: Decimal
+    matched_uk_booked_gbp: Decimal
     unmatched_us_total_usd: Decimal
     us_receivable_gbp: Decimal
     uk_recorded_payable_gbp: Decimal
@@ -233,7 +245,7 @@ class IntercompanyReconciliation:
     transit_gbp: Decimal
     adjusted_payable_gbp: Decimal
     original_balance_difference_gbp: Decimal
-    residual_after_resolution_gbp: Decimal
+    residual_after_supported_adjustments_gbp: Decimal
     matched_pnl_residual_gbp: Decimal
     full_pnl_residual_gbp: Decimal
 

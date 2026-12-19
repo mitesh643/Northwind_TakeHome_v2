@@ -54,25 +54,48 @@ disposition.
 
 ## Phase 2 accounting conventions
 
-- Entity balance-sheet accounts use closing rates. US and India P&L accounts use
-  their applicable average and H2-average rates; the UK remains GBP-functional.
+- Foreign-operation assets and liabilities use closing rates; P&L uses the
+  applicable period average. Historical group equity comes from the opening
+  group schedule, while India's acquisition-date equity is translated at spot
+  and eliminated. The UK remains GBP-functional.
 - GBP/INR rates are derived by multiplying the GBP/USD and USD/INR rates of the
   same type. No average or closing substitute is used for a missing rate.
 - The $629,840 matched UK USD payable is remeasured at the GBP/USD closing rate;
   the resulting FX difference is recorded in group account 7300.
 - The GBP/SGD closing rate is absent, so the SGD cash balance is preserved at
   its source book value and is not retranslated.
-- The $10,160 US-only invoice is reported as unresolved; it is not assumed to be
-  UK in transit or posted by a balancing plug.
-- Matched intercompany balance and P&L records are eliminated; the income
-  elimination reverses the translated US balance. The matched P&L exchange
-  residual is recorded in account 7300; the unmatched invoice remains unresolved.
+- The $10,160 US-only invoice is reported as unresolved. Its 31 December invoice
+  date does not prove UK receipt or year-end transit, so no UK payable, expense,
+  or unmatched-amount elimination is posted.
+- Only matched intercompany balance and P&L records are eliminated. The
+  unconfirmed US receivable and income remain visible, and the remaining balance
+  difference is reported. The matched P&L exchange entry is posted to account
+  7300 with the sign required to balance that elimination.
 - India consolidated P&L uses July-December monthly records and accepted
   in-period P&L journals, translated at the H2 average rate, rather than the
   full-year India trial-balance P&L.
-- India goodwill and closing NCI are recorded only from the acquisition note and
-  supported closing net assets. India adjusted closing net assets include the
-  accepted India Phase 1 journal profit effects.
+- India acquisition accounting eliminates the parent's 1610 investment and
+  India's completion-date share capital, reserves and pre-acquisition profit.
+  The acquisition-date entry is checked at the 1 July spot rate; goodwill and
+  closing NCI use their supported closing-rate balances. India share capital
+  and reserves are translated at the acquisition historical rate and fully
+  eliminated rather than added to group share capital.
+- `eliminations.csv` presents the balanced 1 July acquisition-date entry.
+  Closing goodwill/NCI and supported translation/profit movements remain
+  separately traceable in the consolidated ledger and equity roll-forward,
+  rather than being duplicated as another acquisition-date journal.
+- India post-acquisition profit uses July-December monthly P&L plus accepted
+  India H2 journal effects. Closing NCI carries a credit (negative ledger)
+  sign. The supported India net-asset and goodwill translation movements are
+  separately attributed between owners and NCI; unsupported US/UK closing CTA
+  remains null.
+- Historical group equity starts from `prior_year_group.csv` in GBP. The
+  subsidiary equity balances are not translated at closing and added to group
+  share capital; closing retained earnings and total CTA remain null when their
+  full movement cannot be supported.
+- External revenue is account 4100 reconciled to the consolidated ledger.
+  Unmatched intercompany fee income in account 4200 remains visible separately
+  and is not included in the external revenue control.
 - UK historical acquisition, investment elimination and goodwill remain isolated
   and indeterminate until acquisition evidence is supplied. No UK plug is added.
 
@@ -85,17 +108,21 @@ disposition.
    India P&L journals modify post-acquisition profit and NCI.
 3. **Intercompany remeasurement:** the UK USD payable is increased to its
    derived closing GBP amount, with a separate 2150/7300 remeasurement entry.
-4. **Intercompany transit:** the US-only December invoice is separately
-   represented as a balanced 2150/6300 year-end adjustment, without inventing
-   unsupported extra evidence.
-5. **Balance vs P&L residual:** the balance control reports the supported
-   20,066.42 GBP pre-resolution difference and zero residual; the P&L residual
-   remains separately identifiable.
+4. **Unmatched intercompany invoice:** the 10,160 USD US-side invoice is
+   identified as intercompany but has no UK-side invoice or receipt evidence.
+   The pipeline does not classify it as transit from the date alone; only the
+   four matched invoices are eliminated, and the remaining 8,108.54 GBP balance
+   residual and unmatched P&L amount stay visible.
+5. **Balance vs P&L residual:** the balance control reports the original
+   20,066.42 GBP difference, supported 11,957.88 GBP remeasurement, and
+   unresolved 8,108.54 GBP residual. The matched P&L difference and full
+   population difference remain separate.
 6. **Statement presentation:** internal ledgers retain debit-positive/credit-
    negative signs, while reporting converts revenue, liabilities, equity,
    contra-assets and abnormal balances explicitly.
 7. **Remaining nulls:** missing GBP/SGD closing, UK historical acquisition,
-   and unavailable equity/CTA data remain indeterminate and are not plugged.
+   unresolved intercompany cutoff, held journal evidence and unavailable
+   equity/CTA data remain indeterminate and are explained in `issues.json`.
 
 ## Decision register
 
@@ -146,7 +173,16 @@ disposition.
 
 ## Current environment
 
-The supplied workspace was not a Git checkout and the `git` command was not
-available. No repository initialization or commit was attempted. The source
-package and tests are established in the workspace; meaningful Git history
-requires the user’s repository environment.
+The project is an existing Git repository on `master` with nine commits and no
+configured remote. After explicit authorization, the latest commit's author
+and committer email metadata was changed to the GitHub noreply address. The
+commit message, tree, parent, names and timestamps were preserved; the nine
+commit sequence was not squashed. A complete pre-rewrite Git bundle was
+created and verified outside the repository. The working-tree changes remain
+uncommitted and require the user's approval before submission.
+
+The raw `chat.json` export remains local and ignored by Git. The complete
+conversation export is available as
+`transcripts/construction_chat_redacted.json`; only API-key values and local
+usernames in absolute paths were redacted. The runtime agent transcript is
+also retained separately.
