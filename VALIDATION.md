@@ -188,6 +188,7 @@ the source batch or turn missing external documentation into accounting evidence
 - **Regression:** `test_intercompany_income_elimination_leaves_unmatched_invoice_visible`,
   `test_intercompany_reconciliation_keeps_unsupported_transit_unresolved`,
   and the matched-elimination balance assertion.
+  - **Correcting commit:** `123852b`.
 
 ### 5. Statement and control signs were presentation-only
 
