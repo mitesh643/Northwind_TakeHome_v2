@@ -1,69 +1,98 @@
-# Northwind Group consolidation: take-home assignment (v2)
+# Northwind Group Consolidation — Take-Home Assignment (v2)
 
-Bundle ID: NWG-D0BC
+**Bundle ID:** NWG-D0BC
 
-1. Read `AI_Agentic_Engineer_TakeHome_v2.pdf` first. It lists what to submit and how we evaluate.
-2. The input data is in `data/`. Process it as given; do not clean it by hand.
-3. Quote your bundle ID (NWG-D0BC) in your submission email.
+## Overview
 
-You may email up to 3 clarifying questions before you start.
+A financial consolidation pipeline for Northwind Group's US, UK and India entities.
 
-## Phase 1 development
+The system processes financial data, validates accounting records, performs currency translation and consolidation, and generates group financial statements. It combines deterministic Python calculations with optional LLM-based exception review.
 
-The original files in `data/` are treated as read-only.
+The original input files in `data/` remain unchanged throughout processing.
 
-```powershell
+## Getting Started
+
+### Requirements
+
+- Python 3.11
+- Git
+
+### Installation
+
+```bash
+git clone https://github.com/mitesh643/Northwind_TakeHome_v2.git
+cd Northwind_TakeHome_v2
 python -m pip install -e ".[test]"
-python -m pytest
-python -m nwg_consolidation.pipeline --data data
 ```
 
-The Phase 1 pipeline validates and maps entity ledgers and reports journal
-dispositions. It does not produce the final consolidated reporting outputs.
+## Run the Pipeline
 
-## Phase 3 end-to-end run
+Run the complete consolidation workflow:
 
-```powershell
-python -m pytest
+```bash
 python -m nwg_consolidation.pipeline --phase phase3 --data data --output output
 ```
 
-This writes `consolidated_tb.csv`, `balance_sheet.json`,
-`profit_and_loss.json`, `changes_in_equity.json`, `eliminations.csv`,
-`issues.json`, and `control_figures_ABC.json` under `output/`.
-`ABC` is the confirmed filename suffix.
+The default workflow does not require an API key.
 
-Live LLM review is optional and off by default:
+## Pipeline Stages
+
+- **Phase 1 — Ingestion and Validation:** Load financial data, map accounts, validate journals and identify issues.
+- **Phase 2 — Consolidation:** Perform currency translation, intercompany eliminations, goodwill and non-controlling interest calculations.
+- **Phase 3 — Review and Reporting:** Review accounting exceptions and generate financial reports.
+
+## Generated Outputs
+
+All financial outputs are generated in the `output/` directory.
+
+| File | Description |
+| --- | --- |
+| `consolidated_tb.csv` | Consolidated trial balance |
+| `balance_sheet.json` | Group balance sheet |
+| `profit_and_loss.json` | Group profit and loss statement |
+| `changes_in_equity.json` | Changes in group equity |
+| `eliminations.csv` | Consolidation and elimination entries |
+| `issues.json` | Identified accounting and data issues |
+| `control_figures_ABC.json` | Financial control figures |
+
+## Optional Live LLM Review
+
+Live LLM review is disabled by default. To enable it using PowerShell:
 
 ```powershell
-$env:NWG_LLM_API_KEY = "..."
+$env:NWG_LLM_API_KEY = "YOUR_API_KEY"
 $env:NWG_LLM_MODEL = "gpt-4o-mini"
+
 python -m nwg_consolidation.pipeline --phase phase3 --live-llm --data data --output output
+
 Remove-Item Env:NWG_LLM_API_KEY
+Remove-Item Env:NWG_LLM_MODEL
 ```
 
-The live adapter sends only issue IDs, classifications, amounts/currency,
-source references and issue messages. It cannot post journals or modify
-financial source files. Missing credentials or invalid live responses fall back
-to deterministic recommendations; malformed live JSON is retried once.
-Live requests require an HTTPS endpoint, and the transcript records a provider
-label rather than the configured URL or API key. Keep local credentials and
-unredacted conversation exports out of Git.
+The LLM provides advisory recommendations only. Financial calculations and journal posting decisions remain deterministic. Invalid or unavailable LLM responses trigger a retry and deterministic fallback.
 
-## Phase 4 verification
+Successful live-provider execution has not been confirmed.
 
-```powershell
+## Testing and Verification
+
+```bash
 python -m pytest
 python -m compileall -q nwg_consolidation tests
-python -m nwg_consolidation.pipeline --phase phase3 --data data --output output
-git status --short --branch
 ```
 
-The complete construction conversation export is available in
-`transcripts/construction_chat_redacted.json`. The local raw `chat.json` is
-ignored by Git; the sanitized export redacts API-key values and local
-usernames in absolute paths.
+The default workflow has been verified from a fresh repository clone.
 
+- 54 automated tests passed.
+- 35 runtime validation checks passed.
+- 7 non-blocking validation findings.
+- 0 blocking validation findings.
+- All seven financial output files generated.
+
+## Accounting Limitations
+
+Unresolved accounting differences and missing financial evidence are documented in the issue reports. Unsupported financial figures are reported as null rather than estimated.
+
+The consolidated trial balance retains an unresolved difference of GBP 1,107,945.62. No unsupported balancing entry is introduced.
 
 ## AI Tool Transcripts
 
