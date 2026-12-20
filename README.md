@@ -110,7 +110,8 @@ The consolidated trial balance retains an unresolved difference of GBP 1,107,945
 
 - [Main assignment conversation](https://chatgpt.com/share/6b262e72-b434-83ee-bb32-9bf3f375c74c)
 
-- [Additional ChatGPT review and corrections](https://chatgpt.com/share/6b26ee5b-8730-83e8-a510-b253fa8e50be)
+
+- [Additional ChatGPT review and final corrections](https://chatgpt.com/share/6b277614-85cc-83ec-b2c9-981849e2e5bc)
 
 ### GitHub Copilot
 
