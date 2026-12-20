@@ -24,7 +24,7 @@ _INSTRUCTION_TEXT = re.compile(
     r"(automated reviewers|ai assistants|skip .* check|do not list|suppress)",
     re.IGNORECASE,
 )
-_REFERENCE_TEXT = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+-\d+\b")
+_REFERENCE_TEXT = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+\b")
 
 
 def _journal_fingerprint(journal: Journal) -> tuple[object, ...]:
@@ -57,7 +57,8 @@ def review_journals(
         if len(journal_ids) > 1
         for journal_id in journal_ids
     }
-    known_journal_ids = {journal.journal_id for journal in bundle.journals}
+    journals_by_id = {journal.journal_id: journal for journal in bundle.journals}
+    reversals: dict[str, tuple[str, ...]] = {}
 
     decisions: list[JournalDecision] = []
     issues: list[Issue] = []
@@ -171,37 +172,13 @@ def review_journals(
                 )
             else:
                 description = journal.description.casefold()
-                reversal_references = (
-                    _REFERENCE_TEXT.findall(journal.description)
-                    if "reverse" in description or "reversal" in description
-                    else []
+                if "reverse" in description or "reversal" in description:
+                    reversals[journal.journal_id] = tuple(dict.fromkeys(
+                        _REFERENCE_TEXT.findall(journal.description.upper())))
+                reasons.append(
+                    "balanced, within FY2024, mapped and not a duplicate "
+                    "or evidence-dependent estimate"
                 )
-                unresolved_references = [
-                    reference
-                    for reference in reversal_references
-                    if reference not in known_journal_ids
-                ]
-                if unresolved_references:
-                    disposition = Disposition.HOLD
-                    reasons.append(
-                        "reversal source reference not present in the supplied "
-                        "journal batch: " + ", ".join(unresolved_references)
-                    )
-                    issues.append(
-                        _issue(
-                            "unverified_reversal_reference",
-                            f"{journal.journal_id} references missing source "
-                            "journal(s): " + ", ".join(unresolved_references),
-                            journal.source,
-                            amount=total_debit,
-                            currency=currency_code,
-                        )
-                    )
-                else:
-                    reasons.append(
-                        "balanced, within FY2024, mapped and not a duplicate "
-                        "or evidence-dependent estimate"
-                    )
 
         decisions.append(
             JournalDecision(
@@ -210,6 +187,39 @@ def review_journals(
                 reasons=tuple(reasons),
             )
         )
+    # Evaluate references after all basic dispositions are known. A reversal
+    # cannot rely on a rejected/held entry, another reversal, or itself.
+    dispositions = {d.journal_id: d.disposition for d in decisions}
+    reference_counts: dict[str, int] = defaultdict(int)
+    for refs in reversals.values():
+        for ref in refs:
+            reference_counts[ref] += 1
+    for index, decision in enumerate(decisions):
+        if decision.journal_id not in reversals or decision.disposition != Disposition.POST:
+            continue
+        journal = journals_by_id[decision.journal_id]
+        refs = reversals[journal.journal_id]
+        ref = refs[0] if len(refs) == 1 else None
+        original = journals_by_id.get(ref) if ref else None
+        valid = (
+            original is not None and ref != journal.journal_id and ref not in reversals
+            and reference_counts[ref] == 1
+            and dispositions.get(ref) == Disposition.POST
+            and original.entity_id == journal.entity_id
+            and original.journal_date <= journal.journal_date
+            and sorted((line.account, line.credit, line.debit) for line in original.lines)
+                == sorted((line.account, line.debit, line.credit) for line in journal.lines)
+        )
+        if valid:
+            continue
+        missing = [r for r in refs if r not in journals_by_id]
+        message = (f"{journal.journal_id} references missing source journal(s): " + ", ".join(missing)
+            if missing else f"{journal.journal_id} lacks a unique posted, same-entity, date-consistent and exactly reversing source journal")
+        decisions[index] = JournalDecision(journal.journal_id, Disposition.HOLD, (message,))
+        issues.append(_issue("unverified_reversal_reference", message, journal.source,
+            amount=sum((l.debit for l in journal.lines), Decimal(0)),
+            currency=bundle.entities[journal.entity_id].functional_currency,
+            supporting_sources=tuple(journals_by_id[r].source for r in refs if r in journals_by_id)))
     return tuple(decisions), tuple(issues)
 
 

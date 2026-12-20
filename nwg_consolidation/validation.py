@@ -4,7 +4,7 @@ import hashlib
 from collections import defaultdict
 from datetime import date
 from nwg_consolidation.fx import get_direct_rate, get_gbp_cross_rate
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from nwg_consolidation.models import (
     InputBundle,
@@ -117,6 +117,11 @@ def _expected_group_code(bundle: InputBundle, name: str) -> str | None:
 def _validate_mapping_and_ledger(
     bundle: InputBundle, issues: list[Issue]
 ) -> None:
+    for account in bundle.group_accounts.values():
+        expected_statement = {"Asset": "BS", "Liability": "BS", "Equity": "BS", "Revenue": "PL", "Expense": "PL"}.get(account.account_type)
+        if expected_statement != account.statement or (account.account_type == "Equity" and account.account_code not in {"3100", "3200", "3300", "3400"}):
+            issues.append(_issue("unsupported_group_account", f"Unsupported statement classification for {account.account_code}: {account.account_type}/{account.statement}",
+                SourceRef("data/group_coa.csv", record_id=account.account_code), blocking=True))
     for entity_id, entity_mappings in bundle.mappings.items():
         for mapping in entity_mappings.values():
             rows = [r for r in bundle.ledger if r.entity_id == entity_id and r.account_code == mapping.local_code]
@@ -305,7 +310,25 @@ def _validate_subledger_controls(
     issues: list[Issue],
     checks: list[ValidationCheck],
 ) -> None:
+    populations: dict[tuple[str, str], list] = defaultdict(list)
     for control in bundle.subledger_controls:
+        populations[(control.entity_id, control.ledger)].append(control)
+    for entity_id in sorted(bundle.entities):
+        for ledger in _CONTROL_GROUP_ACCOUNTS:
+            if not populations.get((entity_id, ledger)):
+                message = f"{entity_id} {ledger}: no year-end control supplied"
+                issues.append(_issue("missing_subledger_control", message,
+                    SourceRef("data/subledger_controls.csv", record_id=f"{entity_id}:{ledger}"),
+                    currency=bundle.entities[entity_id].functional_currency))
+                checks.append(ValidationCheck(f"subledger_missing:{entity_id}:{ledger}", False, message))
+    for control in bundle.subledger_controls:
+        key = (control.entity_id, control.ledger)
+        if control.as_of != date(2024, 12, 31) or len(populations[key]) != 1:
+            message = f"{control.entity_id} {control.ledger}: control dated {control.as_of} or a duplicate; cannot establish a unique FY2024 closing control"
+            issues.append(_issue("invalid_subledger_control", message, control.source,
+                control.control_total, control.currency))
+            checks.append(ValidationCheck(f"subledger_evidence:{control.source.row}", False, message))
+            continue
         group_code = _CONTROL_GROUP_ACCOUNTS.get(control.ledger)
         if group_code is None:
             issues.append(
@@ -377,6 +400,75 @@ def _validate_subledger_controls(
             )
 
 
+def _validate_supported_structure(bundle: InputBundle, issues: list[Issue]) -> None:
+    """Explicitly enforce the scope of the supplied FY2024 three-entity prototype."""
+    expected = {"US": ("USD", "tb_us.csv"), "UK": ("GBP", "tb_uk.csv"), "IN": ("INR", "tb_in.csv")}
+    for entity_id in sorted(set(expected) | set(bundle.entities)):
+        entity = bundle.entities.get(entity_id)
+        source = entity.source if entity and entity.source else SourceRef("data/entities.csv", record_id=entity_id)
+        if entity is None or entity_id not in expected:
+            issues.append(_issue("unsupported_entity_structure",
+                f"Expected US, UK and IN entities; {entity_id} is missing or unsupported",
+                source, blocking=True))
+            continue
+        if (entity.functional_currency, entity.tb_file) != expected[entity_id]:
+            issues.append(_issue("unsupported_entity_currency",
+                f"{entity_id} uses {entity.functional_currency}/{entity.tb_file}; expected {expected[entity_id]} for this prototype",
+                source, blocking=True))
+        if entity_id == "UK" and (entity.ownership_pct != 100 or
+                entity.acquisition_date is None or entity.acquisition_date >= date(2024, 1, 1)):
+            issues.append(_issue("unsupported_uk_ownership_or_period",
+                "UK must be wholly owned and acquired before FY2024; changed or missing ownership/acquisition evidence requires a different consolidation scope",
+                source, blocking=True))
+    required = {"3100", "3200", "3300", "3400"}
+    opening = {r.group_account: r for r in bundle.prior_year_group}
+    for code in sorted(required - set(opening)):
+        issues.append(_issue("missing_opening_equity",
+            f"Opening group equity {code} is missing", SourceRef("data/prior_year_group.csv", record_id=code),
+            currency="GBP", blocking=True))
+    for code, row in opening.items():
+        account = bundle.group_accounts.get(code)
+        if (code not in required or row.as_of != date(2023, 12, 31) or account is None
+                or account.statement != "BS" or account.account_type != "Equity"
+                or (code == "3400" and row.amount_gbp != 0)):
+            issues.append(_issue("invalid_opening_equity",
+                f"Opening group equity {code} dated {row.as_of} is incompatible with the supplied FY2024 opening schedule (no opening NCI)",
+                row.source, row.amount_gbp, "GBP", blocking=True))
+
+
+def _validate_uk_transaction_amounts(bundle: InputBundle, issues: list[Issue]) -> None:
+    # The UK export explicitly carries transaction currency and amount.
+    # A missing/invalid amount is never treated as zero or as a GBP balance.
+    uk = bundle.entities.get("UK")
+    if uk is None or uk.functional_currency != "GBP":
+        return  # Entity-scope validation already provides the relevant blocker.
+    sgd_rows = [r for r in bundle.ledger if r.entity_id == "UK" and r.account_code == "1210"]
+    if not sgd_rows:
+        issues.append(_issue("missing_sgd_bank_record", "UK SGD bank source account 1210 is absent",
+            SourceRef("data/tb_uk.csv", record_id="1210"), currency="SGD", blocking=True))
+    for record in bundle.ledger:
+        if record.entity_id != "UK":
+            continue
+        values = dict(record.original_values)
+        currency = values.get("txn_currency", "").strip()
+        if not currency or (record.account_code == "1210" and currency != "SGD"):
+            issues.append(_issue("invalid_transaction_currency",
+                f"UK {record.account_code}: missing/inconsistent transaction currency {currency!r}",
+                record.source, record.balance, record.currency, blocking=True))
+            continue
+        if currency == record.currency:
+            continue
+        try:
+            amount = Decimal(values.get("txn_amount", ""))
+            if not amount.is_finite() or (amount != 0 and record.balance != 0 and
+                    (amount > 0) != (record.balance > 0)):
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            issues.append(_issue("invalid_transaction_amount",
+                f"UK {record.account_code}: foreign-currency transaction amount missing, invalid or inconsistent with carrying amount",
+                record.source, record.balance, record.currency, blocking=True))
+
+
 def _validate_acquisition_and_rates(bundle: InputBundle, issues: list[Issue]) -> None:
     evidence = bundle.acquisition_evidence
     india = bundle.entities.get("IN")
@@ -418,6 +510,15 @@ def _validate_acquisition_and_rates(bundle: InputBundle, issues: list[Issue]) ->
             issues.append(_issue("invalid_fx_rate",
                 f"Duplicate or nonpositive FX rate for {key}", rate.source, blocking=True))
         seen.add(key)
+        expected_period = {
+            "opening": "2023-12-31", "average": "FY2024",
+            "h2_average": "2024-07-01 to 2024-12-31",
+            "spot": "2024-07-01", "closing": "2024-12-31",
+        }.get(rate.rate_type)
+        if expected_period is not None and rate.as_of != expected_period:
+            issues.append(_issue("invalid_fx_period",
+                f"{key} has period {rate.as_of!r}; required {expected_period!r}",
+                rate.source, blocking=True))
     for currency, rate_type in (("USD", "average"), ("USD", "closing"),
                                 ("INR", "spot"), ("INR", "h2_average"), ("INR", "closing")):
         rate = get_gbp_cross_rate(bundle, currency, rate_type)
@@ -470,6 +571,8 @@ def validate_bundle(bundle: InputBundle) -> tuple[tuple[Issue, ...], tuple[Valid
 
     _validate_monthly_reconciliation(bundle, issues, checks)
     _validate_subledger_controls(bundle, issues, checks)
+    _validate_supported_structure(bundle, issues)
+    _validate_uk_transaction_amounts(bundle, issues)
     _validate_acquisition_and_rates(bundle, issues)
     # Include explicit blocking checks for problems not covered by another check.
     for issue in issues:

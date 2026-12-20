@@ -44,14 +44,6 @@
       ]
     },
     {
-      "subject": "f595d2eed6a3",
-      "disposition": "hold",
-      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
-      "evidence_refs": [
-        "data/adjustments.json#JE-009"
-      ]
-    },
-    {
       "subject": "0fb2cce84b33",
       "disposition": "hold",
       "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
@@ -81,6 +73,14 @@
       "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
       "evidence_refs": [
         "data/adjustments.json#JE-019"
+      ]
+    },
+    {
+      "subject": "f595d2eed6a3",
+      "disposition": "hold",
+      "rationale": "Deterministic evidence review; accounting authorization remains with the human reviewer.",
+      "evidence_refs": [
+        "data/adjustments.json#JE-009"
       ]
     },
     {

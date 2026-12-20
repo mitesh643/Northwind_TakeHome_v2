@@ -409,3 +409,55 @@ acquisition and unsupported equity/cutoff evidence are still missing. Live LLM
 execution and remote repository state were not verified in this session.
 A full transcript export of this additional contributing AI session must be
 added to the submission by the user; the runtime JSON is not a substitute.
+
+## Final focused correction batch — 20 December 2026
+
+Audited the supplied 79-test archive at HEAD `2781ce5`, reproduced eight
+remaining groups of defects on temporary input copies, then corrected only the
+validation, journal, monetary remeasurement and reporting paths involved.
+The short journal ID reference pattern was also found not to match JE-006;
+the corrected check recognizes short IDs and validates their actual evidence.
+
+| Defect group | Before | After |
+| --- | --- | --- |
+| FX periods | GBP/USD closing as of 2023-12-31 accepted | Blocked with invalid_fx_period |
+| UK entity scope | 75% ownership, October acquisition or USD functional currency accepted unchanged | Unsupported scope blocked with entity source |
+| Opening equity | Missing 3200 crashed; missing 3400 assumed zero; 2022 opening date accepted | Required account coverage and opening dates validated |
+| Reversal evidence | JE-009 with JE-006 reference posted, unsupported GBP 64,000 expense reduction | JE-009 held; valid exact same-entity JE-007 reversal posts |
+| UK foreign monetary balance | USD 1.5m bank remained GBP 1.24m | GBP 1,197,126.90 bank, GBP 42,873.10 FX loss; paired traceable entries |
+| Error handling | Missing UK acquisition date, opening 3200, SGD amount or journal credit left partial/stale reports | Exit 1, structured issues.json only, fresh and stale output reruns |
+| Additional BS account | 1750 GBP 167,597.77 present in TB but absent in balance sheet | Valid chart-classified asset/liability rows included |
+| Subledger evidence | Removing UK controls removed warnings; prior-year matching control passed | Missing and stale controls flagged, not reconciled |
+
+Final offline verification:
+
+- `python -m pytest`: **108 passed** (29 new regressions, original 79 retained).
+- `python -m compileall -q nwg_consolidation tests scripts`: passed.
+- Phase 3: 40 checks passed, 7 non-blocking findings, 0 blocking, 7 outputs.
+- `python scripts/verify_financials.py data output`: **53 independent comparisons passed**.
+- `python scripts/audit_mutations.py .`: 19 previous changed-input scenarios
+  rerun, retaining all previous supported behaviours.
+- `python scripts/audit_final_mutations.py .`: 15 additional scenarios and four
+  fresh-output failure reruns. The previous failures now block or succeed with
+  the required financial/reconciliation treatment as shown above.
+- All 15 original input files match the uploaded archive byte for byte. All
+  seven financial outputs are identical to the preceding verified bundle after
+  normalizing line endings; only runtime recommendation ordering may differ.
+- Original revenue GBP 28,301,607.81; closing NCI GBP 1,325,107.53; NCI profit
+  GBP 60,858.06; closing goodwill GBP 1,375,815.07; intercompany difference
+  GBP 20,066.42, remeasurement GBP 11,957.88, residual GBP 8,108.54.
+  Journal counts remain 14 posted / 2 rejected / 4 held.
+- Unsupported control values and the GBP 1,107,945.62 residual remain disclosed;
+  no invented values or balancing plug. Original data never edited.
+
+Evidence: `verification/final_before_mutations.txt`,
+`verification/final_after_mutations.txt`, `verification/final_prior_mutations.txt`,
+`verification/final_tests.txt`, `verification/final_baseline_cli.txt`,
+`verification/final_independent_calculations.txt` and
+`verification/final_source_sha256.txt`.
+
+The eight fixes are not yet committed in the user's Git history. The original
+13 local commits and the historical genuine AI correction references remain
+intact. Live-provider execution, remote repository reviewer access and shared
+conversation completeness were not verified in this session. The latest
+contributing audit and correction conversation must be included on submission.

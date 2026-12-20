@@ -346,6 +346,8 @@ def _load_journals(data_dir: Path) -> tuple[Journal, ...]:
     journals: list[Journal] = []
     seen_ids: set[str] = set()
     for entry in payload["entries"]:
+        if not isinstance(entry, dict) or not {"id", "entity", "date", "description", "prepared_by", "lines"} <= entry.keys() or not isinstance(entry["lines"], list):
+            raise InputDataError("data/adjustments.json: journal entry missing required fields or lines array")
         journal_id = str(entry["id"])
         if journal_id in seen_ids:
             raise InputDataError(f"duplicate journal id {journal_id!r}")
@@ -353,6 +355,8 @@ def _load_journals(data_dir: Path) -> tuple[Journal, ...]:
         lines: list[JournalLine] = []
         for index, line in enumerate(entry["lines"], start=1):
             source = SourceRef("data/adjustments.json", record_id=journal_id)
+            if not isinstance(line, dict) or not {"account", "debit", "credit"} <= line.keys():
+                raise InputDataError(f"data/adjustments.json {journal_id} line {index}: missing account, debit or credit field")
             if not isinstance(line["debit"], str) or not isinstance(
                 line["credit"], str
             ):

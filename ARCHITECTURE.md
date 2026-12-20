@@ -60,8 +60,7 @@ totals and pre-acquisition profit must reconcile. Mapping corrections require
 unambiguous source evidence. A clearly incompatible or missing mapping blocks
 publication. Master ownership/date must agree with the acquisition note; the
 current acquisition period is supported only by the supplied July–December inputs
-and rates. Required FX rates must be positive, unique and present; the optional
-SGD closing rate is still handled separately. Intercompany counterparties, invoice
+and rates. Required FX rates must be positive, unique, present and match the supplied FY2024 rate periods. The optional SGD closing rate is still handled separately. US/USD, UK/GBP and India/INR are the supported entity scope; the UK must be wholly owned and acquired before FY2024. Prior-year group equity requires all four opening accounts dated 31 December 2023. Unsupported structures are blocked rather than silently consolidated. Intercompany counterparties, invoice
 details and recorded balances must reconcile before elimination.
 
 Parent share-capital and direct retained-earnings movements are tracked from
@@ -70,12 +69,21 @@ silently retaining opening values. Closing retained earnings remain null where
 their full movement is unsupported.
 
 Critical findings are deterministic, with a nonzero Phase 3 exit and structured
-issue records; stale official financial reports are removed in that output
-directory. Raw inputs are never modified. Rejected journal lines include their
+issue records. Reports are staged in a temporary directory and published only
+after successful generation; handled failures clear stale official reports in
+that output directory. An interrupted process or unavailable output filesystem
+is not a multi-file transaction. Raw inputs are never modified. Rejected journal lines include their
 source reference, amount and reason in the issues report. Ledger source IDs and
 supporting references connect posted amounts to the original file rows, maps and
 rates; elimination stages separate actual closing-ledger entries from historical
-acquisition references.
+acquisition references. Reversal references must identify a unique eligible,
+same-entity source journal with matching inverted lines and a valid date. UK
+monetary rows with supplied foreign-currency amounts and closing rates receive
+paired balance/7300 remeasurement entries, without duplicating the existing
+intercompany payable adjustment. Unsupported foreign-item classifications or
+missing required transaction evidence block publication. The group chart drives
+asset/liability membership and signs; missing or stale subledger controls are
+flagged as unverified rather than counted as reconciled.
 
 ## Deterministic boundary
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import re
+from tempfile import TemporaryDirectory
 from collections import Counter
 from pathlib import Path
 
@@ -82,8 +84,10 @@ def _write_blocked_run(output_dir, error):
 def run_phase1(data_dir: Path) -> Phase1Result:
     try:
         bundle = load_bundle(data_dir)
-    except (FileNotFoundError, InputDataError, ValueError) as exc:
-        filename = Path(exc.filename).name if isinstance(exc, FileNotFoundError) and exc.filename else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as exc:
+        filename = Path(exc.filename).name if isinstance(exc, OSError) and exc.filename else None
+        match = re.search(r"([A-Za-z_]+\.(?:csv|json|md))", str(exc))
+        filename = filename or (match.group(1) if match else None)
         source = SourceRef(f"data/{filename}" if filename else "data", record_id="input loading")
         issue = Issue("INPUT-LOAD-FAILED", "input_load_failure", str(exc), source, blocking=True)
         raise BlockedRun(str(exc), (issue,)) from exc
@@ -223,22 +227,18 @@ def _control_figure_issues(
     return tuple(issues)
 
 
-def run_phase3(
+def _generate_phase3(
     data_dir: Path,
     output_dir: Path,
     *,
     live_llm: bool = False,
     live_llm_config=None,
 ) -> dict:
-    try:
-        phase1, phase2 = run_phase2(data_dir)
-        _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions)
-    except BlockedRun as exc:
-        _write_blocked_run(output_dir, exc)
-        raise
+    phase1, phase2 = run_phase2(data_dir)
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions)
     tb_path = write_consolidated_tb(output_dir, phase2)
     bs_path = write_balance_sheet(output_dir, phase2, phase1)
-    pl_path = write_profit_and_loss(output_dir, phase2)
+    pl_path = write_profit_and_loss(output_dir, phase2, phase1)
     equity_path = write_changes_in_equity(output_dir, phase1, phase2)
     elimination_path = write_eliminations(output_dir, phase2)
     control_figures, control_path = write_control_figures(
@@ -277,6 +277,42 @@ def run_phase3(
         },
         "control_figures": control_figures,
     }
+
+
+def run_phase3(
+    data_dir: Path,
+    output_dir: Path,
+    *,
+    live_llm: bool = False,
+    live_llm_config=None,
+) -> dict:
+    """Stage a complete run before publication; on failure retain only issues."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        # Stage on the same filesystem so publication can use file replacement.
+        with TemporaryDirectory(prefix=".phase3-", dir=output_dir) as temporary:
+            stage = Path(temporary)
+            result = _generate_phase3(data_dir, stage, live_llm=live_llm,
+                                      live_llm_config=live_llm_config)
+            for path in (*result["paths"].values(), stage / "transcripts" / "phase3_agent.json"):
+                destination = output_dir / path.relative_to(stage)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                path.replace(destination)
+            result["paths"] = {name: output_dir / path.relative_to(stage)
+                               for name, path in result["paths"].items()}
+        return result
+    except BlockedRun as exc:
+        _write_blocked_run(output_dir, exc)
+        raise
+    except Exception as exc:
+        # A report-generation/parsing failure must not leave previous or
+        # half-written official reports looking authoritative.
+        issue = Issue("PHASE3-RUN-FAILED", "pipeline_failure",
+            f"{type(exc).__name__}: {exc}", SourceRef("data", record_id="phase3 execution"),
+            blocking=True)
+        blocked = BlockedRun(str(exc), (issue,))
+        _write_blocked_run(output_dir, blocked)
+        raise blocked from exc
 
 
 def main() -> int:

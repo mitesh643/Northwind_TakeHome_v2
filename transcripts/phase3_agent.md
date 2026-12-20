@@ -16,15 +16,13 @@ to issue IDs and source references.
 No financial journal was authorized or posted through the agent. No source
 file was modified by the agent or pipeline.
 
-## Construction conversation export status
+## Construction conversation exports
 
-This file is not a substitute for the complete contributing AI construction
-conversation required by the assignment. A local `chat.json` export is present,
-but it is excluded from Git until personal data and secrets are redacted.
-Separate correction commits are:
+This runtime summary is not a substitute for the full contributing AI sessions.
+The repository includes four Copilot conversation exports, and README.md links
+two ChatGPT sessions. Shared-link access and the latest audit and correction
+conversation exports must be confirmed before submission.
 
-- `4eb6571` — source-driven NCI and intercompany corrections.
-- `1ee80ee` — independent mutation and validation regressions.
-
-The session remains blocked on a complete user-approved conversation export
-or a permitted public/private link.
+The current generated runtime transcript is
+`output/transcripts/phase3_agent.json` (22 recommendations, deterministic,
+no live model contacted).

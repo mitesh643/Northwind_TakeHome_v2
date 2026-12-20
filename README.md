@@ -80,22 +80,23 @@ python -m pytest
 python -m compileall -q nwg_consolidation tests scripts
 python scripts/verify_financials.py data output
 python scripts/audit_mutations.py .
+python scripts/audit_final_mutations.py .
 ```
 
 The corrected uploaded project was verified offline using the original, unchanged input bundle.
 
-- 79 automated tests passed (22 added regression tests).
+- 108 automated tests passed (29 new regressions in the final correction batch).
 - 40 runtime validation checks passed.
 - 7 non-blocking validation findings.
 - 0 blocking validation findings.
 - All seven financial output files generated.
 - 53 independent financial comparisons passed.
-- 19 before/after input-change scenarios were executed on temporary copies.
+- 34 input-change scenarios (19 previous and 15 additional) were rerun on temporary copies, plus four fresh-output failure reruns.
 - All 15 original input-file SHA-256 hashes were preserved.
 
-Run the pipeline before the independent calculation script. The latter verifies the original bundle, not hypothetical inputs. The mutation script generates its own copies and does not alter `data/`. See `VALIDATION.md` and `verification/` for reproducible evidence.
+Run the pipeline before the independent calculation script. The latter verifies the original bundle, not hypothetical inputs. Both mutation scripts generate their own copies and does not alter `data/`. See `VALIDATION.md` and `verification/` for reproducible evidence, including the final before/after mutation logs.
 
-Blocking input or accounting conflicts prevent publication of financial reports. Phase 3 exits nonzero, writes structured `issues.json`, and removes stale official reports from the selected output directory. Non-blocking missing evidence remains explicitly disclosed. The consolidated ledger includes source record IDs and supporting references; elimination stages distinguish amounts posted to the closing ledger from acquisition-date references.
+Blocking input or accounting conflicts prevent publication of financial reports. Phase 3 stages all reports before publishing them; a failed run exits nonzero, writes structured `issues.json`, and clears stale official reports from the selected output directory. Required dates, supported entity scope and opening equity are validated. Unverified reversals remain held, supported foreign-currency monetary balances are remeasured, and new valid asset/liability codes are reported using the group chart. Missing or stale subledger controls are flagged. Non-blocking missing evidence remains explicitly disclosed. The consolidated ledger includes source record IDs and supporting references; elimination stages distinguish amounts posted to the closing ledger from acquisition-date references.
 
 ## Accounting Limitations
 

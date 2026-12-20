@@ -24,8 +24,10 @@ def _number(value: Decimal) -> float:
     return float(value)
 
 
-def present_statement_amount(statement: str, code: str, amount: Decimal) -> Decimal:
+def present_statement_amount(statement: str, code: str, amount: Decimal, account_type: str | None = None) -> Decimal:
     if statement == "BS":
+        if account_type is not None:
+            return -amount if account_type in {"Liability", "Equity"} else amount
         if code in {
             "2100", "2150", "2200", "2300", "2400", "2500",
             "3100", "3200", "3300", "3400",
@@ -33,6 +35,8 @@ def present_statement_amount(statement: str, code: str, amount: Decimal) -> Deci
             return -amount
         return amount
     if statement == "PL":
+        if account_type is not None:
+            return -amount if account_type == "Revenue" else amount
         if code in {"4100", "4200"}:
             return -amount
         return amount
@@ -282,6 +286,7 @@ def write_consolidated_tb(
 def _aggregated_statement(
     phase2: Phase2Result,
     statement: str,
+    group_accounts=None,
 ) -> list[dict]:
     totals: dict[str, Decimal] = defaultdict(Decimal)
     names: dict[str, str] = {}
@@ -294,7 +299,8 @@ def _aggregated_statement(
             "account_code": code,
             "account_name": names[code],
             "amount_gbp": _number(
-                present_statement_amount(statement, code, amount)
+                present_statement_amount(statement, code, amount,
+                    group_accounts[code].account_type if group_accounts is not None else None)
             ),
         }
         for code, amount in sorted(totals.items())
@@ -377,17 +383,12 @@ def write_balance_sheet(
                 "currency": "GBP",
                 "as_of": "2024-12-31",
                 "assets": [
-                    row for row in _aggregated_statement(phase2, "BS")
-                    if row["account_code"] in {
-                        "1100", "1200", "1250", "1300", "1400",
-                        "1500", "1510", "1600", "1610", "1700",
-                    }
+                    row for row in _aggregated_statement(phase2, "BS", phase1.bundle.group_accounts)
+                    if phase1.bundle.group_accounts[row["account_code"]].account_type == "Asset"
                 ],
                 "liabilities": [
-                    row for row in _aggregated_statement(phase2, "BS")
-                    if row["account_code"] in {
-                        "2100", "2150", "2200", "2300", "2400", "2500",
-                    }
+                    row for row in _aggregated_statement(phase2, "BS", phase1.bundle.group_accounts)
+                    if phase1.bundle.group_accounts[row["account_code"]].account_type == "Liability"
                 ],
                 "equity": equity,
                 "status": "partial",
@@ -403,9 +404,9 @@ def write_balance_sheet(
     return path
 
 
-def write_profit_and_loss(output_dir: Path, phase2: Phase2Result) -> Path:
+def write_profit_and_loss(output_dir: Path, phase2: Phase2Result, phase1: Phase1Result | None = None) -> Path:
     path = output_dir / "profit_and_loss.json"
-    p_and_l = _aggregated_statement(phase2, "PL")
+    p_and_l = _aggregated_statement(phase2, "PL", phase1.bundle.group_accounts if phase1 else None)
     unresolved_internal_income = sum(
         (
             record.gbp_amount
@@ -548,7 +549,7 @@ def write_eliminations(output_dir: Path, phase2: Phase2Result) -> Path:
         "matched intercompany balance elimination",
         "matched intercompany P&L elimination",
         "matched intercompany P&L exchange difference",
-        "UK USD payable remeasurement", "UK SGD cash remeasurement",
+        "UK USD payable remeasurement", "UK SGD cash remeasurement", "UK foreign monetary remeasurement",
         "India acquisition equity elimination", "India acquisition investment elimination",
         "acquisition accounting", "acquisition India translation movement",
         "acquisition pre-acquisition equity",

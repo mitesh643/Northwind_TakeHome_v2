@@ -340,7 +340,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             record
             for record in bundle.ledger
             if record.entity_id == "UK"
-            and record.account_code == "2150"
+            and record.group_code == "2150"
         ),
         None,
     )
@@ -412,75 +412,65 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             )
         )
 
-    # Remeasure the SGD monetary item only if a supported closing rate exists.
-    sgd = next(
-        (
-            record
-            for record in bundle.ledger
-            if record.entity_id == "UK"
-            and record.account_code == "1210"
-        ),
-        None,
-    )
-    if sgd is not None:
-        sgd_amount = Decimal(dict(sgd.original_values).get("txn_amount", "0"))
-        sgd_rate = get_gbp_cross_rate(bundle, "SGD", "closing")
-        if sgd_rate is None:
-            sgd_issue = Issue(
-                issue_id="UK-SGD-CLOSING-RATE",
-                classification="missing_evidence",
-                message="GBP/SGD closing rate is absent; SGD cash is not retranslated",
-                source=sgd.source,
-                amount=sgd_amount,
-                currency="SGD",
-            )
-            issues.append(sgd_issue)
-            checks.append(
-                ValidationCheck(
-                    name="uk_sgd_closing",
-                    passed=False,
-                    details="GBP/SGD closing rate absent",
-                    blocking=False,
-                )
-            )
-        else:
-            if sgd_rate <= 0:
-                raise ValueError("GBP/SGD closing rate must be positive")
-            closing_cash = sgd_amount / sgd_rate
-            difference = closing_cash - sgd.balance
-            rate_sources = gbp_rate_sources(bundle, "SGD", "closing")
-            if difference != 0:
-                for local_code, group_code, amount in (
-                    ("1210", "1100", difference),
-                    ("7300", "7300", -difference),
-                ):
-                    account = bundle.group_accounts[group_code]
-                    records.append(
-                        ConsolidatedRecord(
-                            entity_id="UK",
-                            local_account_code=local_code,
-                            local_account_name=account.account_name,
-                            group_account=group_code,
-                            account_name=account.account_name,
-                            statement=account.statement,
-                            local_currency="GBP",
-                            local_amount=amount,
-                            gbp_amount=amount,
-                            rate=Decimal("1"),
-                            rate_type="closing remeasurement",
-                            source=sgd.source,
-                            adjustment="UK SGD cash remeasurement",
-                            supporting_sources=(*ledger_sources(sgd, "local GBP"), *rate_sources),
-                        )
-                    )
-            checks.append(
-                ValidationCheck(
-                    name="uk_sgd_closing",
-                    passed=True,
-                    details=f"SGD cash {sgd_amount} / {sgd_rate} = {closing_cash} GBP",
-                    blocking=False,
-                )
-            )
+    # Other foreign-currency monetary items: use the source transaction currency
+    # and nominal amount, not a hardcoded bank code. Intercompany 2150 was
+    # reconciled and remeasured above; never post it twice.
+    monetary_codes = {"1100", "1200", "1250", "2100", "2200", "2400", "2500"}
+    for foreign in bundle.ledger:
+        if foreign.entity_id != "UK" or foreign.group_code == "2150":
+            continue
+        values = dict(foreign.original_values)
+        currency = values.get("txn_currency", "").strip()
+        if not currency or currency == foreign.currency:
+            continue
+        amount = Decimal(values["txn_amount"])  # validated before Phase 2
+        is_sgd_bank = foreign.account_code == "1210" and currency == "SGD"
+        rate = get_gbp_cross_rate(bundle, currency, "closing")
+        posted_to_account = any(r.entity_id == "UK" and r.account_code == foreign.account_code
+                                and r.journal_id is not None for r in phase1_adjusted_ledger)
+        if foreign.group_code not in monetary_codes or posted_to_account:
+            message = (f"UK {foreign.account_code}: foreign-currency item requires classification or "
+                       "transaction-currency evidence for accepted journals")
+            issue = Issue(f"UK-MONETARY-EVIDENCE-{foreign.source.row}", "foreign_monetary_evidence_missing",
+                message, foreign.source, amount, currency, blocking=True)
+            issues.append(issue)
+            checks.append(ValidationCheck(issue.issue_id, False, message, blocking=True))
+            continue
+        if rate is None:
+            if is_sgd_bank:
+                issues.append(Issue("UK-SGD-CLOSING-RATE", "missing_evidence",
+                    "GBP/SGD closing rate is absent; SGD cash is not retranslated",
+                    foreign.source, amount, currency))
+                checks.append(ValidationCheck("uk_sgd_closing", False, "GBP/SGD closing rate absent"))
+            else:
+                message = f"UK {foreign.account_code}: GBP/{currency} closing rate is missing"
+                issue = Issue(f"UK-MONETARY-RATE-{foreign.source.row}", "foreign_monetary_rate_missing",
+                    message, foreign.source, amount, currency, blocking=True)
+                issues.append(issue)
+                checks.append(ValidationCheck(issue.issue_id, False, message, blocking=True))
+            continue
+        closing_value = amount / rate
+        difference = closing_value - foreign.balance
+        adjustment = "UK SGD cash remeasurement" if is_sgd_bank else "UK foreign monetary remeasurement"
+        support = (*ledger_sources(foreign, "local GBP"), *gbp_rate_sources(bundle, currency, "closing"))
+        if difference != 0:
+            for local_code, group_code, delta in (
+                (foreign.account_code, foreign.group_code, difference),
+                ("7300", "7300", -difference),
+            ):
+                account = bundle.group_accounts[group_code]
+                records.append(ConsolidatedRecord(
+                    entity_id="UK", local_account_code=local_code,
+                    local_account_name=account.account_name, group_account=group_code,
+                    account_name=account.account_name, statement=account.statement,
+                    local_currency="GBP", local_amount=delta, gbp_amount=delta,
+                    rate=Decimal("1"), rate_type="closing remeasurement",
+                    source=foreign.source, adjustment=adjustment, supporting_sources=support,
+                ))
+        checks.append(ValidationCheck(
+            "uk_sgd_closing" if is_sgd_bank else f"uk_foreign_closing:{foreign.source.row}",
+            True, f"{currency} {amount} / {rate} = {closing_value} GBP",
+        ))
 
     closing_gbp_usd = get_gbp_cross_rate(bundle, "USD", "closing")
     average_gbp_usd = get_gbp_cross_rate(bundle, "USD", "average")

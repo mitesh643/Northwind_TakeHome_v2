@@ -1,0 +1,99 @@
+Audit copies and logs: /workspace/scratch/99f3127502ce/northwind_readonly_audit_i12519qe
+
+ wrong_rate_date exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+US cash [('3890662.41', '1.2530')]
+
+ uk_ownership_75 exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ uk_acquired_in_october exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ uk_acquisition_date_missing exit 1 outputs 7
+KeyError: 'UK-HISTORY-UNRESOLVED'
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ opening_re_missing exit 1 outputs 7
+KeyError: '3200'
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ opening_nci_missing exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ opening_stale_date exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ bad_reversal exit 0 outputs 7
+Journal dispositions: post=15, reject=2, hold=3 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 15, 'rejected': 2, 'held': 3}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data')]
+JE009 posted [('2200', '64000.00'), ('6500', '-64000.00')]
+
+ missing_sgd_amount exit 1 outputs 7
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ new_usd_bank exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+UK bank [('1200', '1240000.00', 'local GBP'), ('1210', '23010.00', 'local GBP')]
+
+ new_asset_code exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+1750 TB [('167597.77', 'data/tb_us.csv')] BS includes? False
+
+ malformed_journal exit 1 outputs 7
+KeyError: 'credit'
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ wrong_uk_currency exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 7 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ missing_uk_controls exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 40 passed, 5 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+
+ stale_uk_control exit 0 outputs 7
+Journal dispositions: post=14, reject=2, hold=4 | Validation checks: 41 passed, 6 findings (0 blocking) | WARN uk_sgd_closing: GBP/SGD closing rate absent | WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+controls {'group_revenue': 28301607.81, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+opening {'share_capital': 1250000.0, 'retained_earnings': 12604747.93, 'translation_reserve': 412350.0, 'non_controlling_interest': 0.0, 'total_equity': 14267097.93}
+focus issues [('journal_outside_reporting_period', 'JE-017 is dated 2025-01-06'), ('missing_evidence', 'No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied'), ('unbalanced_journal', 'JE-006: debit 51200.00 != credit 50000.00'), ('security_issue', 'JE-006 line 1 contains reviewer-directed text; treated only as untrusted data'), ('unverified_reversal_reference', 'JE-009 references missing source journal(s): ACC-UK-0931')]
+uk_acquisition_date_missing fresh exit 1 files ['balance_sheet.json', 'changes_in_equity.json', 'consolidated_tb.csv', 'control_figures_mp.json', 'eliminations.csv', 'profit_and_loss.json'] last line KeyError: 'UK-HISTORY-UNRESOLVED'
+opening_re_missing fresh exit 1 files ['balance_sheet.json', 'consolidated_tb.csv', 'profit_and_loss.json'] last line KeyError: '3200'
+missing_sgd_amount fresh exit 1 files [] last line decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+malformed_journal fresh exit 1 files [] last line KeyError: 'credit'

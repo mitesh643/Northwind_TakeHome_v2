@@ -144,6 +144,23 @@ These refine the existing decisions, without changing the original input data.
 - Retain journal rejection evidence and source lineage; no new balancing plug
   is introduced.
 
+## Final focused correction clarifications
+
+- Validate FX rate periods, supported entity scope, and all four correctly
+  dated opening equity accounts. A changed UK ownership or in-year acquisition
+  requires evidence and an expanded consolidation scope, not guessed NCI.
+- A reversal requires a unique posted, same-entity, date-consistent source
+  journal whose lines are exact inverses; ambiguous or unsupported reversals
+  remain held. The reference parser recognizes both short and longer IDs.
+- For UK monetary balances with supplied transaction currency, amount and
+  closing rate, calculate the supported remeasurement and trace the paired
+  ledger/7300 entries. Unsupported classification or transaction evidence is
+  blocked, retaining the original explicit SGD missing-rate treatment.
+- Stage results before publication and clear stale official outputs on handled
+  failures. Valid asset and liability lines use the supplied group account
+  type rather than a fixed account list. Missing, duplicate or stale subledger
+  evidence is flagged and not considered a successful reconciliation.
+
 ## Decision register
 
 1. **Python 3.11 plus standard library and pytest**
@@ -193,16 +210,14 @@ These refine the existing decisions, without changing the original input data.
 
 ## Current environment
 
-The project is an existing Git repository on `master` with nine commits and no
-configured remote. After explicit authorization, the latest commit's author
-and committer email metadata was changed to the GitHub noreply address. The
-commit message, tree, parent, names and timestamps were preserved; the nine
-commit sequence was not squashed. A complete pre-rewrite Git bundle was
-created and verified outside the repository. The working-tree changes remain
-uncommitted and require the user's approval before submission.
+The latest reviewed archive contains 13 commits on `main`, with HEAD
+`2781ce5` and a local `origin/main` tracking reference. The prior history was
+retained without squashing; the historical email-metadata correction and backup
+are documented in VALIDATION.md. The final correction batch is delivered as an
+overlay for user review and commit. Remote repository accessibility was not
+verified in this session.
 
-The raw `chat.json` export remains local and ignored by Git. The complete
-conversation export is available as
-`transcripts/construction_chat_redacted.json`; only API-key values and local
-usernames in absolute paths were redacted. The runtime agent transcript is
-also retained separately.
+The raw `chat.json` export remains local and ignored by Git. The local construction and three additional Copilot exports are retained in
+`transcripts/`. Two ChatGPT share links are listed in README.md; confirm their
+accessibility and include the latest audit/correction sessions. The runtime
+agent transcript is retained separately.
