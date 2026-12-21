@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from tempfile import TemporaryDirectory
 from collections import Counter
 from pathlib import Path
@@ -17,8 +18,10 @@ from nwg_consolidation.models import (
     ValidationCheck,
 )
 from nwg_consolidation.agent import (
+    investigate_unresolved_exceptions,
     live_llm_config_from_env,
     review_semantic_exceptions,
+    suggest_account_mappings,
 )
 from nwg_consolidation.audit import write_agent_transcript, write_issues
 from nwg_consolidation.reporting import (
@@ -36,13 +39,14 @@ from nwg_consolidation.validation import trial_balance_checks, validate_bundle
 
 class BlockedRun(ValueError):
     """Validation failed; carry evidence to the CLI even when reports cannot be made."""
-    def __init__(self, message, issues=(), decisions=()):
+    def __init__(self, message, issues=(), decisions=(), bundle=None):
         super().__init__(message)
         self.issues = tuple(issues)
         self.decisions = tuple(decisions)
+        self.bundle = bundle
 
 
-def _block_on_checks(checks, issues, decisions=()):
+def _block_on_checks(checks, issues, decisions=(), bundle=None):
     failures = [check for check in checks if check.blocking and not check.passed]
     if not failures:
         return
@@ -69,16 +73,19 @@ def _block_on_checks(checks, issues, decisions=()):
             message=check.details, source=SourceRef(f"data/{filename}", record_id=check.name),
             blocking=True,
         ))
-    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions)
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
 
 
 def _write_blocked_run(output_dir, error):
     # Never leave previous successful financial outputs beside new failure evidence.
     for name in ("consolidated_tb.csv", "balance_sheet.json", "profit_and_loss.json",
-                 "changes_in_equity.json", "eliminations.csv", "control_figures_mp.json",
-                 "transcripts/phase3_agent.json"):
+                 "changes_in_equity.json", "eliminations.csv", "control_figures_mp.json"):
         (output_dir / name).unlink(missing_ok=True)
     write_issues(output_dir, error.issues, error.decisions)
+    try:
+        (output_dir / "transcripts" / "phase3_agent.json").unlink(missing_ok=True)
+    except OSError:
+        print("WARN: could not remove stale advisory transcript", file=sys.stderr)
 
 
 def run_phase1(data_dir: Path) -> Phase1Result:
@@ -96,7 +103,7 @@ def run_phase1(data_dir: Path) -> Phase1Result:
     try:
         adjusted_ledger = apply_posted_journals(bundle, bundle.ledger, decisions)
     except ValueError as exc:
-        raise BlockedRun(str(exc), (*validation_issues, *journal_issues), decisions) from exc
+        raise BlockedRun(str(exc), (*validation_issues, *journal_issues), decisions, bundle) from exc
 
     adjusted_checks = tuple(
         ValidationCheck(
@@ -120,7 +127,7 @@ def run_phase1(data_dir: Path) -> Phase1Result:
 
 def run_phase2(data_dir: Path) -> tuple[Phase1Result, Phase2Result]:
     phase1 = run_phase1(data_dir)
-    _block_on_checks(phase1.checks, phase1.issues, phase1.journal_decisions)
+    _block_on_checks(phase1.checks, phase1.issues, phase1.journal_decisions, phase1.bundle)
     phase2 = consolidate_phase2(phase1.bundle, phase1.adjusted_ledger)
     return phase1, phase2
 
@@ -230,12 +237,9 @@ def _control_figure_issues(
 def _generate_phase3(
     data_dir: Path,
     output_dir: Path,
-    *,
-    live_llm: bool = False,
-    live_llm_config=None,
 ) -> dict:
     phase1, phase2 = run_phase2(data_dir)
-    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions)
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
     tb_path = write_consolidated_tb(output_dir, phase2)
     bs_path = write_balance_sheet(output_dir, phase2, phase1)
     pl_path = write_profit_and_loss(output_dir, phase2, phase1)
@@ -246,26 +250,15 @@ def _generate_phase3(
     )
     control_issues = _control_figure_issues(control_figures, phase1, phase2)
     combined_issues = (*phase1.issues, *phase2.issues, *control_issues)
-    config = live_llm_config or live_llm_config_from_env(enabled=live_llm)
-    recommendations = review_semantic_exceptions(combined_issues, config)
     issue_path = write_issues(
         output_dir,
         combined_issues,
         phase1.journal_decisions,
     )
-    live_enabled = config.enabled and bool(config.api_key)
-    write_agent_transcript(
-        output_dir,
-        mode="live" if live_enabled else "deterministic",
-        provider="openai-compatible" if live_enabled else "none",
-        model=config.model,
-        recommendations=recommendations,
-    )
     return {
         "phase1": phase1,
         "phase2": phase2,
         "issues": combined_issues,
-        "recommendations": recommendations,
         "paths": {
             "issues": issue_path,
             "consolidated_tb": tb_path,
@@ -277,6 +270,44 @@ def _generate_phase3(
         },
         "control_figures": control_figures,
     }
+
+
+def _advisory_review(output_dir, bundle, issues, *, live_llm=False, live_llm_config=None):
+    """A best-effort sidecar; only called AFTER accounting output publication."""
+    recommendations = ()
+    advisories = {}
+    try:
+        # Clear prior advice so failure cannot leave an old successful review.
+        (output_dir / "transcripts" / "phase3_agent.json").unlink(missing_ok=True)
+        recommendations = review_semantic_exceptions(issues)
+        config = live_llm_config or live_llm_config_from_env(enabled=live_llm)
+        for name, review in (
+            ("account_mapping", lambda: suggest_account_mappings(bundle, issues, config)),
+            ("unresolved_exceptions", lambda: investigate_unresolved_exceptions(issues, config)),
+        ):
+            try:
+                advisories[name] = review()
+            except Exception:
+                advisories[name] = {
+                    "status": "unavailable", "advisory_only": True, "suggestions": [],
+                }
+        live_enabled = config.enabled and bool(config.api_key)
+        # Atomic sidecar publication; NEVER a prerequisite for financial reports.
+        with TemporaryDirectory(prefix=".advisory-", dir=output_dir) as temporary:
+            path = write_agent_transcript(
+                Path(temporary), mode="live" if live_enabled else "deterministic",
+                provider="groq" if live_enabled else "none",
+                model=config.model, recommendations=recommendations,
+                advisories=advisories,
+            )
+            destination = output_dir / "transcripts" / "phase3_agent.json"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(destination)
+    except Exception:
+        # Do not surface provider exceptions (which may contain sensitive text),
+        # invoke _write_blocked_run, or change the successful accounting result.
+        print("WARN: advisory transcript unavailable; accounting outputs unchanged", file=sys.stderr)
+    return recommendations, advisories
 
 
 def run_phase3(
@@ -292,17 +323,19 @@ def run_phase3(
         # Stage on the same filesystem so publication can use file replacement.
         with TemporaryDirectory(prefix=".phase3-", dir=output_dir) as temporary:
             stage = Path(temporary)
-            result = _generate_phase3(data_dir, stage, live_llm=live_llm,
-                                      live_llm_config=live_llm_config)
-            for path in (*result["paths"].values(), stage / "transcripts" / "phase3_agent.json"):
+            result = _generate_phase3(data_dir, stage)
+            for path in result["paths"].values():
                 destination = output_dir / path.relative_to(stage)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 path.replace(destination)
             result["paths"] = {name: output_dir / path.relative_to(stage)
                                for name, path in result["paths"].items()}
-        return result
     except BlockedRun as exc:
         _write_blocked_run(output_dir, exc)
+        # Even blocking mapping issues can get advice without lifting the block.
+        if live_llm or (live_llm_config is not None and live_llm_config.enabled):
+            _advisory_review(output_dir, exc.bundle, exc.issues, live_llm=live_llm,
+                             live_llm_config=live_llm_config)
         raise
     except Exception as exc:
         # A report-generation/parsing failure must not leave previous or
@@ -313,6 +346,12 @@ def run_phase3(
         blocked = BlockedRun(str(exc), (issue,))
         _write_blocked_run(output_dir, blocked)
         raise blocked from exc
+    # This is intentionally outside the accounting try/except above.
+    result["recommendations"], result["advisories"] = _advisory_review(
+        output_dir, result["phase1"].bundle, result["issues"],
+        live_llm=live_llm, live_llm_config=live_llm_config,
+    )
+    return result
 
 
 def main() -> int:
@@ -340,7 +379,7 @@ def main() -> int:
     parser.add_argument(
         "--live-llm",
         action="store_true",
-        help="enable optional live LLM exception review",
+        help="enable advisory Groq mapping suggestions and unresolved exception investigation",
     )
     args = parser.parse_args()
 
@@ -356,7 +395,8 @@ def main() -> int:
             phase2 = phase3_result["phase2"]
             for name, path in phase3_result["paths"].items():
                 print(f"OUTPUT {name}: {path}")
-            print(f"AI recommendations: {len(phase3_result['recommendations'])}")
+            for name, review in phase3_result["advisories"].items():
+                print(f"Advisory {name}: {review['status']} ({len(review['suggestions'])} suggestions)")
         elif args.phase == "phase2":
             result, phase2 = run_phase2(args.data)
         else:

@@ -9,7 +9,6 @@ import nwg_consolidation.agent as agent_module
 from nwg_consolidation.agent import (
     live_llm_config_from_env,
     LiveLLMConfig,
-    review_semantic_exceptions,
 )
 
 from nwg_consolidation.pipeline import run_phase3
@@ -494,19 +493,10 @@ def test_live_transcript_does_not_disclose_endpoint_or_credentials(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    def valid_live_response(config, issue, retry=False):
-        return {
-            "subject": issue.issue_id,
-            "disposition": "review",
-            "rationale": "Escalate this evidence to a human reviewer.",
-            "evidence_refs": [agent_module._source_ref(issue)],
-        }
+    def unexpected_request(*args, **kwargs):
+        raise AssertionError("Invalid endpoint must never receive credentials")
 
-    monkeypatch.setattr(
-        agent_module,
-        "_request_live_recommendation",
-        valid_live_response,
-    )
+    monkeypatch.setattr(agent_module, "_request_groq", unexpected_request)
     config = LiveLLMConfig(
         enabled=True,
         endpoint="https://private.example/v1/chat/completions?token=endpoint-secret",
@@ -519,7 +509,8 @@ def test_live_transcript_does_not_disclose_endpoint_or_credentials(
         tmp_path / "transcripts" / "phase3_agent.json"
     ).read_text(encoding="utf-8")
 
-    assert '"provider": "openai-compatible"' in transcript
+    assert '"provider": "groq"' in transcript
+    assert '"status": "invalid_endpoint"' in transcript
     assert "private.example" not in transcript
     assert "endpoint-secret" not in transcript
     assert "test-key" not in transcript
@@ -531,38 +522,19 @@ def test_insecure_live_endpoint_is_never_called(
 ) -> None:
     calls = []
 
-    def unexpected_request(request, timeout):
-        calls.append(request)
+    def unexpected_request(*args, **kwargs):
+        calls.append(args)
         raise AssertionError("an insecure endpoint must not receive the API key")
 
-    monkeypatch.setattr(agent_module.urllib.request, "urlopen", unexpected_request)
-    issue = run_phase3(DATA, tmp_path)["issues"][0]
-    config = LiveLLMConfig(
-        enabled=True,
-        endpoint="http://example.invalid/v1/chat/completions",
-        api_key="test-key",
-        model="test-model",
-    )
-
-    recommendations = review_semantic_exceptions((issue,), config)
-
+    monkeypatch.setattr(agent_module, "_request_groq", unexpected_request)
+    result = run_phase3(DATA, tmp_path)
+    for endpoint in ("http://example.invalid/v1/chat/completions", "https://[",
+                     "https://api.groq.com.evil.example/openai/v1/chat/completions"):
+        config = LiveLLMConfig(True, endpoint, "test-key", "test-model")
+        review = agent_module.investigate_unresolved_exceptions(result["issues"], config)
+        assert review["status"] == "invalid_endpoint"
+        assert review["suggestions"] == []
     assert calls == []
-    assert "Deterministic evidence review" in recommendations[0].rationale
-    malformed_config = LiveLLMConfig(
-        enabled=True,
-        endpoint="https://[",
-        api_key="test-key",
-        model="test-model",
-    )
-    malformed_recommendations = review_semantic_exceptions(
-        (issue,),
-        malformed_config,
-    )
-    assert calls == []
-    assert (
-        "Deterministic evidence review"
-        in malformed_recommendations[0].rationale
-    )
 
 
 def test_missing_live_api_key_falls_back_to_deterministic(tmp_path: Path) -> None:
@@ -571,7 +543,7 @@ def test_missing_live_api_key_falls_back_to_deterministic(tmp_path: Path) -> Non
         tmp_path,
         live_llm=True,
         live_llm_config=live_llm_config_from_env(
-            {"NWG_LLM_ENDPOINT": "https://example.invalid"},
+            {},
             enabled=True,
         ),
     )
@@ -588,32 +560,18 @@ def test_malformed_live_response_receives_one_retry_then_fallback(
     from nwg_consolidation.pipeline import run_phase2
 
     _, phase2 = run_phase2(DATA)
-    issue = next(issue for issue in phase2.issues)
     calls = []
 
-    def malformed_request(config, current_issue, retry=False):
+    def malformed_request(config, instructions, evidence, retry):
         calls.append(retry)
-        return {
-            "subject": current_issue.issue_id,
-            "disposition": [],
-        }
+        return {"suggestions": [{"disposition": "post"}]}
 
-    monkeypatch.setattr(
-        agent_module,
-        "_request_live_recommendation",
-        malformed_request,
-    )
-    config = LiveLLMConfig(
-        enabled=True,
-        endpoint="https://example.invalid",
-        api_key="test-key",
-        model="test-model",
-    )
-    recommendations = review_semantic_exceptions((issue,), config)
-
+    monkeypatch.setattr(agent_module, "_request_groq", malformed_request)
+    config = LiveLLMConfig(True, agent_module.GROQ_ENDPOINT, "test-key", "test-model")
+    review = agent_module.investigate_unresolved_exceptions(phase2.issues, config)
     assert calls == [False, True]
-    assert recommendations[0].disposition in {"reject", "hold", "review"}
-    assert "Deterministic evidence review" in recommendations[0].rationale
+    assert review["status"] == "invalid_response"
+    assert review["suggestions"] == []
 
 
 def test_agent_transcript_contains_no_api_key(tmp_path: Path) -> None:

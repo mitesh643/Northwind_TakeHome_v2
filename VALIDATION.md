@@ -461,3 +461,109 @@ The eight fixes are not yet committed in the user's Git history. The original
 intact. Live-provider execution, remote repository reviewer access and shared
 conversation completeness were not verified in this session. The latest
 contributing audit and correction conversation must be included on submission.
+
+
+## Groq advisory isolation — 21 December 2026
+
+The prior code invoked live review before publishing staged reports. An
+unexpected agent/transcript exception could therefore be treated as a financial
+failure and clear previously valid financial files. The revised pipeline
+publishes the seven official files before any optional API request or advisory
+artifact. A deterministic block remains a block even if a mapping suggestion
+is available.
+
+Verification on the original uploaded inputs:
+
+- **124 tests passed** (108 prior tests retained, three live-adapter tests
+  adapted to Groq, and 16 additional parametrized regression cases).
+- All seven required files (including `issues.json`) are byte-identical between
+  the original code's regenerated baseline and the revised offline run.
+- Mocked successful advice, semantically wrong advice, timeout, HTTP 429,
+  malformed JSON, invented code, forged reference, unexpected keys and a
+  credential echo all leave those seven files, journal dispositions, control
+  figures and Phase 2 results identical to the offline run.
+- Missing key and disabled mode perform no provider request. Invalid endpoints
+  are rejected; the HTTP contract and redirect refusal are mocked and tested.
+- A deliberately invalid UK mapping still blocks and clears stale reports;
+  the model's suggested code exists only in the advisory transcript.
+- Simulated mapping, investigation and transcript-writer exceptions cannot
+  block publication of otherwise valid output.
+- All 53 independent original-bundle comparisons still pass. Both existing
+  mutation harnesses were rerun on temporary copies; original input hashes are
+  unchanged. All 15 input files match the uploaded archive byte for byte.
+
+Evidence: `verification/groq_advisory_tests.txt`,
+`verification/groq_advisory_comparison.txt`,
+`verification/groq_independent_calculations.txt`,
+`verification/groq_prior_mutations.txt`, and
+`verification/groq_final_mutations.txt`.
+
+The live provider was not contacted; test responses are mocks, not actual Groq
+outputs. JSON/COA checks establish structural validity, not accounting truth.
+Advisories must be independently verified by a human and cannot alter any
+financial decision. The existing unresolved GBP 1,107,945.62 trial-balance
+difference and unsupported nulls are intentionally unchanged. The source
+repository's history is retained; this update is not committed or pushed.
+Export/share this contributing AI conversation as required by the assignment.
+
+## Follow-up: unresolved-only routing and untrusted journal context
+
+The Groq adapter now excludes supported mapping corrections and known
+exact-name/alias candidates using the existing deterministic validator. Even
+when an invalid association still blocks consolidation, a known candidate is
+not sent to the model. Multiple findings for the same unknown entity/account
+are deduplicated. For an unknown account the model receives at most two
+related journal descriptions, each at most 300 characters and source-linked,
+as untrusted JSON evidence; unrelated journals, memos and full ledger lines
+are not provided. The model must abstain when no chart account is supported.
+Exceptions are restricted to an explicit unresolved-root allowlist; generic
+blocking diagnostics and resolved/rejected findings are excluded. When mapping
+validation blocks, dependent reconciliation advice is deferred until valid
+mapping evidence is available.
+
+For the original bundle, the only eligible mapping case is IN-GST-ITC.
+Its related JE-016 description is "Book GST input tax credit on December
+purchases." Python's supported UK 2310 correction is not sent to Groq.
+Nine outstanding root exception cases remain eligible. No provider requests
+are made in default offline mode.
+
+Reverification on unchanged original data:
+
+- **134 tests passed**, ten additional regression cases since the 124-test
+  Groq version. Tests include five known-but-blocked mapping variants, no
+  calls for resolved findings, bounded and entity-scoped journal context,
+  a malicious journal description and a schema-valid misleading response,
+  missing evidence on blocked runs, and deferral of mapping-dependent
+  reconciliation cases. Repeated findings for unknown mappings still yield
+  only one case and cannot unblock reports.
+- Every official output is **byte-identical** to both the original regenerated
+  baseline and the preceding Groq version, including issues.json.
+- All 15 input files match the original user archive and previous Groq archive
+  byte for byte. The seven existing official output snapshots are untouched.
+- 53 independent financial comparisons passed. The previous 19-scenario and
+  final 15-scenario mutation harnesses and four fresh-output failure reruns
+  completed again with original inputs unchanged.
+- Groq communication was simulated: no real API key or provider access was used.
+  Even a deliberately wrong, validly shaped response following embedded
+  instructions remained advisory; the held journal, journal dispositions and
+  Phase 2 results were unchanged.
+
+Evidence: `verification/groq_filtered_tests.txt`,
+`verification/groq_filtered_comparison.txt`,
+`verification/groq_filtered_independent.txt`,
+`verification/groq_filtered_prior_mutations.txt`,
+and `verification/groq_filtered_final_mutations.txt`.
+The existing unsupported figures and residual remain unchanged. Review the
+uncommitted advisory changes and add this contributing AI conversation to
+the submission transcript links before pushing.
+
+
+## Live Groq verification
+
+- Initial API access returned HTTP 403 (Cloudflare error 1010).
+- Adding a descriptive application User-Agent resolved the connection issue.
+- Real GPT-OSS 20B execution produced one mapping suggestion and nine exception recommendations.
+- All 134 automated tests and 53 independent financial comparisons passed.
+- All seven official financial outputs matched the original baseline byte for byte.
+- Original input data and journal dispositions remained unchanged.
+- All AI recommendations remain advisory only.

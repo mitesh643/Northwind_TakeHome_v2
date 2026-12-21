@@ -102,6 +102,7 @@ def write_agent_transcript(
     provider: str,
     model: str,
     recommendations: tuple[AgentRecommendation, ...],
+    advisories: dict | None = None,
 ) -> Path:
     transcript_dir = output_dir / "transcripts"
     transcript_dir.mkdir(parents=True, exist_ok=True)
@@ -119,6 +120,8 @@ def write_agent_transcript(
             }
             for recommendation in recommendations
         ],
+        "advisories": advisories or {},
+        "advisory_notice": "Unverified suggestions only; not used in accounting or validation.",
         "security": {
             "source_text_treated_as_untrusted": True,
             "financial_postings_authorized": False,

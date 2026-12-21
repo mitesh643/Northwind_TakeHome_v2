@@ -183,11 +183,20 @@ These refine the existing decisions, without changing the original input data.
      human-overridden or evidence-dependent posting to an LLM.
 
 4. **One bounded live LLM adapter**
-   - Alternative: no AI integration or an unconstrained agentic loop.
-   - Trade-off: optional live review adds limited semantic explanation but
-     defaults to deterministic fallback and cannot authorize postings.
-   - Accepted suggestion: a single restricted issue-review agent; no agent was
-     allowed to modify ledgers or source files.
+   - Alternatives: no runtime AI, model-driven mapping/posting, or a bounded
+     advisory adapter. Chose the third, using Groq in the existing `agent.py`.
+   - Trade-off: free-plan quotas and uncertain suggestions limit coverage, but
+     two bounded review batches add semantic value without making a run depend
+     on a provider. Strict JSON and COA checks validate shape, not truth.
+   - AI suggestion accepted: publish deterministic official files first; then
+     offer account mapping candidates and unresolved-exception investigation in
+     a separate transcript. Reject automatic application, disposition changes,
+     inferred missing amounts and model-driven validation. Reuse the existing
+     deterministic exact-name/alias rule to exclude known or corrected mappings;
+     allow only unresolved root investigation. For truly unknown accounts, send
+     bounded related journal descriptions as untrusted, source-linked context,
+     not authority. Human verification and corrected evidence are required to
+     change a subsequent run.
 
 5. **Source-derived acquisition and intercompany values**
    - Alternative: constants or configuration-file values.

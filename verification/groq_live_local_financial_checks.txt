@@ -1,0 +1,114 @@
+﻿FX INR per GBP spot, H2, close: 105.446655 107.791800 107.281860
+Raw TB sums: {'US': Decimal('0.00'), 'UK': Decimal('0.00'), 'IN': Decimal('0.00')}
+Journal counts: 14 2 4
+Adjusted TB sums: {'US': Decimal('0.00'), 'UK': Decimal('0.00'), 'IN': Decimal('0.00')}
+India raw July-Dec revenue, raw profit, adjusted profit: 437000000.00 42000000.00 32800000.00
+India preacquisition monthly profit: 18000000.00
+India raw and adjusted net assets from BS 720000000.00 710800000.00
+US revenue: 14397496.09
+UK revenue: 9850000.00
+India revenue: 4054111.72
+Group external revenue: 28301607.81
+NCI share of profit: 60858.06
+NCI at completion: 1285958.29
+NCI closing from asset-liability method: 1325107.53
+Goodwill closing: 1375815.07
+Goodwill acquisition: 1399759.91
+India net asset CTA: -108544.12
+India goodwill CTA: -23944.83
+India owners CTA: -110780.13
+India NCI CTA: -21708.82
+IC original: 20066.42
+IC remeasurement: 11957.88
+IC residual: 8108.54
+IC matched PL residual: 2124.83
+IC full PL residual: 10074.75
+US adjusted profit before group entries: 1490023.47
+UK adjusted profit before group entries: 1032092.28
+IN adjusted profit before group entries: 304290.31
+Recomputed provisional grouped P&L (debit/credit signs):
+4100: -28301607.81
+4200: -7949.92
+5100: 15216592.61
+6100: 5377709.98
+6200: 789466.86
+6300: 0.00
+6400: 1010034.30
+6500: 1739154.56
+7100: 300580.07
+7300: 9833.05
+8100: 1051738.12
+Supported-ledger provisional profit, NOT final: 2814448.18
+Recomputed provisional grouped BS (debit/credit signs):
+1100: 7810225.90
+1200: 6665436.66
+1250: 8108.54
+1300: 3218502.18
+1400: 497942.01
+1500: 13174020.23
+1510: -4166669.11
+1600: 1013567.44
+1610: 0.00
+1700: 1375815.07
+2100: -4104779.23
+2150: 0.00
+2200: -923226.34
+2300: -483272.15
+2400: -770007.16
+2500: -3911844.93
+Provisional asset sum, including carried-forward SGD and UK investment: 29596948.92
+Provisional liability sum: 10193129.80
+PASS group_revenue 28301607.81
+PASS profit_nci 60858.06
+PASS nci_closing 1325107.53
+PASS goodwill_closing 1375815.07
+PASS group_profit None
+PASS profit_owners None
+PASS translation_reserve_movement None
+PASS total_assets None
+PASS total_equity None
+PASS sgd_bank_gbp None
+PASS original_difference_gbp 20066.42
+PASS residual_after_supported_adjustments_gbp 8108.54
+PASS matched_pnl_residual_gbp 2124.83
+PASS full_pnl_residual_gbp 10074.75
+PASS remeasurement 11957.88
+PASS transit not assumed 0.0
+PASS journals {'posted': 14, 'rejected': 2, 'held': 4}
+PASS P&L 4100 28301607.81
+PASS P&L 4200 7949.92
+PASS P&L 5100 15216592.61
+PASS P&L 6100 5377709.98
+PASS P&L 6200 789466.86
+PASS P&L 6300 0.0
+PASS P&L 6400 1010034.3
+PASS P&L 6500 1739154.56
+PASS P&L 7100 300580.07
+PASS P&L 7300 9833.05
+PASS P&L 8100 1051738.12
+PASS BS 1100 7810225.9
+PASS BS 1200 6665436.66
+PASS BS 1250 8108.54
+PASS BS 1300 3218502.18
+PASS BS 1400 497942.01
+PASS BS 1500 13174020.23
+PASS BS 1510 -4166669.11
+PASS BS 1600 1013567.44
+PASS BS 1610 0.0
+PASS BS 1700 1375815.07
+PASS BS 2100 4104779.23
+PASS BS 2150 0.0
+PASS BS 2200 923226.34
+PASS BS 2300 483272.15
+PASS BS 2400 770007.16
+PASS BS 2500 3911844.93
+PASS opening group equity 14267097.93
+PASS India completion NCI 1285958.29
+PASS India NCI profit 60858.06
+PASS India owners translation -110780.13
+PASS India NCI translation -21708.82
+PASS group share capital 1250000.0
+PASS closing retained earnings still unknown None
+PASS closing NCI 1325107.53
+PASS unresolved consolidated TB difference (not plugged) 1107945.62
+PASS: 53 independent original-bundle comparisons

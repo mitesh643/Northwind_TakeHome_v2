@@ -1,7 +1,7 @@
 {
-  "mode": "deterministic",
-  "provider": "none",
-  "model": null,
+  "mode": "live",
+  "provider": "groq",
+  "model": "openai/gpt-oss-20b",
   "recommendations": [
     {
       "subject": "b55072668690",
@@ -180,6 +180,208 @@
       ]
     }
   ],
+  "advisories": {
+    "account_mapping": {
+      "status": "ok",
+      "advisory_only": true,
+      "case_count": 1,
+      "cases": [
+        {
+          "subject": "095cdfdc7782:1",
+          "issue_id": "095cdfdc7782",
+          "classification": "journal_account_unmapped",
+          "source": "data/adjustments.json#JE-016",
+          "entity": "IN",
+          "local_code": "IN-GST-ITC",
+          "local_name": null,
+          "source_group_code": null,
+          "deterministic_group_code": null,
+          "related_journal_descriptions_untrusted": [
+            {
+              "source": "data/adjustments.json#JE-016",
+              "description": "Book GST input tax credit on December purchases"
+            }
+          ],
+          "blocking": false
+        }
+      ],
+      "skipped_count": 0,
+      "suggestions": [
+        {
+          "subject": "095cdfdc7782:1",
+          "candidate_group_code": null,
+          "rationale": "No clear matching account in the provided group chart for a GST input tax credit; the description suggests a tax credit but the chart lacks a dedicated tax credit or receivable account.",
+          "evidence_refs": [
+            "data/adjustments.json#JE-016"
+          ]
+        }
+      ]
+    },
+    "unresolved_exceptions": {
+      "status": "ok",
+      "advisory_only": true,
+      "case_count": 9,
+      "cases": [
+        {
+          "subject": "254b10359fae",
+          "classification": "subledger_control_mismatch",
+          "source": "data/subledger_controls.csv:4",
+          "message": "Accounts receivable (trade) control is 1940000.00 GBP; signed TB balance is 1985000.00 GBP",
+          "reported_amount": "45000.00",
+          "currency": "GBP",
+          "blocking": false
+        },
+        {
+          "subject": "fea2a65ff291",
+          "classification": "subledger_control_mismatch",
+          "source": "data/subledger_controls.csv:5",
+          "message": "Accounts payable (trade) control is 1165000.00 GBP; signed TB balance is -1210000.00 GBP",
+          "reported_amount": "-45000.00",
+          "currency": "GBP",
+          "blocking": false
+        },
+        {
+          "subject": "0fb2cce84b33",
+          "classification": "possible_duplicate_journal",
+          "source": "data/adjustments.json#JE-014",
+          "message": "JE-014 is in an exact duplicate journal cluster",
+          "reported_amount": "48000.00",
+          "currency": "USD",
+          "blocking": false
+        },
+        {
+          "subject": "13806fdee9b6",
+          "classification": "possible_duplicate_journal",
+          "source": "data/adjustments.json#JE-019",
+          "message": "JE-019 is in an exact duplicate journal cluster",
+          "reported_amount": "48000.00",
+          "currency": "USD",
+          "blocking": false
+        },
+        {
+          "subject": "f595d2eed6a3",
+          "classification": "unverified_reversal_reference",
+          "source": "data/adjustments.json#JE-009",
+          "message": "JE-009 references missing source journal(s): ACC-UK-0931",
+          "reported_amount": "64000.00",
+          "currency": "GBP",
+          "blocking": false
+        },
+        {
+          "subject": "IC-INV-US-2291",
+          "classification": "missing_counterparty_record",
+          "source": "data/intercompany.csv:6",
+          "message": "INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support",
+          "reported_amount": "10160.00",
+          "currency": "USD",
+          "blocking": false
+        },
+        {
+          "subject": "UK-SGD-CLOSING-RATE",
+          "classification": "missing_evidence",
+          "source": "data/tb_uk.csv:3",
+          "message": "GBP/SGD closing rate is absent; SGD cash is not retranslated",
+          "reported_amount": "40000.00",
+          "currency": "SGD",
+          "blocking": false
+        },
+        {
+          "subject": "UK-HISTORY-UNRESOLVED",
+          "classification": "missing_evidence",
+          "source": "data/tb_us.csv:9",
+          "message": "No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied",
+          "reported_amount": "1270000.00",
+          "currency": "USD",
+          "blocking": false
+        },
+        {
+          "subject": "CONSOLIDATED-TB-TRANSLATION-RESIDUAL",
+          "classification": "translation_difference",
+          "source": "data/prior_year_group.csv#Opening group equity and translation reserve",
+          "message": "unclosed consolidated ledger has a signed difference of 1107945.62 GBP; the source UK share capital and reserves total 2641510.00 GBP and remain outside group equity pending acquisition evidence, while the related investment remains 1013567.44 GBP. US historical equity and the complete translation roll-forward are also unavailable; no balancing plug is posted. Supported India acquisition and intercompany adjustments are retained, but this residual is not used to create an unsupported UK or US en",
+          "reported_amount": "1107945.622741679108559209271",
+          "currency": "GBP",
+          "blocking": false
+        }
+      ],
+      "skipped_count": 0,
+      "suggestions": [
+        {
+          "subject": "254b10359fae",
+          "hypothesis": "Accounts receivable control balance may be overstated or signed TB mis\u2011posted",
+          "next_step": "Obtain the signed trial balance and the subledger control report for the period to verify the correct AR balance",
+          "evidence_refs": [
+            "data/subledger_controls.csv:4"
+          ]
+        },
+        {
+          "subject": "fea2a65ff291",
+          "hypothesis": "Accounts payable control balance may be understated or signed TB mis\u2011posted",
+          "next_step": "Request the signed trial balance and the subledger control report for the period to confirm the correct AP balance",
+          "evidence_refs": [
+            "data/subledger_controls.csv:5"
+          ]
+        },
+        {
+          "subject": "0fb2cce84b33",
+          "hypothesis": "JE-014 may be a duplicate entry",
+          "next_step": "Review the original journal entry JE-014 and any related supporting documents to confirm whether a duplicate exists",
+          "evidence_refs": [
+            "data/adjustments.json#JE-014"
+          ]
+        },
+        {
+          "subject": "13806fdee9b6",
+          "hypothesis": "JE-019 may be a duplicate entry",
+          "next_step": "Examine JE-019 and its supporting documentation to verify if it duplicates another entry",
+          "evidence_refs": [
+            "data/adjustments.json#JE-019"
+          ]
+        },
+        {
+          "subject": "f595d2eed6a3",
+          "hypothesis": "JE-009 references a missing source journal",
+          "next_step": "Locate the source journal ACC-UK-0931 and its supporting evidence to confirm the reversal reference",
+          "evidence_refs": [
+            "data/adjustments.json#JE-009"
+          ]
+        },
+        {
+          "subject": "IC-INV-US-2291",
+          "hypothesis": "UK-side evidence for US invoice INV-US-2291 is missing",
+          "next_step": "Request the UK-side invoice or receipt and any related accrual or elimination entries for INV-US-2291",
+          "evidence_refs": [
+            "data/intercompany.csv:6"
+          ]
+        },
+        {
+          "subject": "UK-SGD-CLOSING-RATE",
+          "hypothesis": "GBP/SGD closing rate was not applied to SGD cash balances",
+          "next_step": "Obtain the closing FX rate for GBP/SGD on the reporting date and the retranslation calculations for SGD cash",
+          "evidence_refs": [
+            "data/tb_uk.csv:3"
+          ]
+        },
+        {
+          "subject": "UK-HISTORY-UNRESOLVED",
+          "hypothesis": "UK acquisition consideration and related historical equity details are missing",
+          "next_step": "Request the acquisition documentation, net asset statements, goodwill calculations, and investment\u2011elimination schedule for the UK entity",
+          "evidence_refs": [
+            "data/tb_us.csv:9"
+          ]
+        },
+        {
+          "subject": "CONSOLIDATED-TB-TRANSLATION-RESIDUAL",
+          "hypothesis": "Unclosed translation reserve indicates missing group equity reconciliation",
+          "next_step": "Obtain the UK share capital and reserves statements, US historical equity details, and the complete translation roll\u2011forward to reconcile the residual",
+          "evidence_refs": [
+            "data/prior_year_group.csv#Opening group equity and translation reserve"
+          ]
+        }
+      ]
+    }
+  },
+  "advisory_notice": "Unverified suggestions only; not used in accounting or validation.",
   "security": {
     "source_text_treated_as_untrusted": true,
     "financial_postings_authorized": false,

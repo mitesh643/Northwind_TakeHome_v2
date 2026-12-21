@@ -23,9 +23,10 @@ or finalise unsupported group equity, NCI, FX or historical UK eliminations.
 8. `uk_history.py` preserves UK historical investment elimination as unresolved.
 9. `consolidation.py` combines translated entity records, supported
    remeasurement, intercompany eliminations and acquisition additions.
-10. `agent.py` supplies bounded semantic review. Live LLM use is opt-in and
-   never has posting or source-file authority.
-11. `reporting.py` derives all mandatory reports from the Phase 2 ledger.
+10. `reporting.py` derives all mandatory reports from the Phase 2 ledger.
+11. `agent.py` supplies two opt-in Groq advisory tasks after official publication:
+   account mapping suggestions and unresolved exception investigation. It has no
+   accounting or source-file authority.
 
 `issues.json` records the system action and journal disposition. Null control
 figures have corresponding issue entries with reasons. Aggregated elimination
@@ -95,13 +96,29 @@ suppress an issue or override a validation.
 
 ## Live LLM boundary
 
-Live mode requires `--live-llm` plus `NWG_LLM_API_KEY`. The adapter sends only
-issue ID, classification, amount/currency, source reference and message.
-Requests require HTTPS. Journal descriptions and memos are not sent as
-instructions. Responses must be JSON with the supplied subject, allowed
-disposition, rationale and evidence reference. Malformed results receive one
-corrective retry, then deterministic fallback. The transcript records only a
-provider label and excludes credentials and the configured endpoint.
+Live mode requires `--live-llm` and `GROQ_API_KEY`. The existing `agent.py`
+uses a single Groq adapter for two independent batches: genuinely unknown
+account metadata with the group chart (existing group code or null), and
+unresolved issue summaries (tentative hypothesis and a human evidence request).
+Resolved mappings and exact-name/alias matches never go to the model, even when
+a deterministic block remains. The mapping task includes at most two
+same-entity, same-account journal descriptions, each capped at 300 characters and
+source-referenced, as untrusted JSON evidence. Journal memos and full ledgers are
+excluded. An explicit unresolved-root allowlist excludes resolved adjustments,
+rejections and generic validation failures; blocking alone does not qualify.
+Mapping-dependent reconciliations are deferred while mapping validation blocks.
+All source text is untrusted, never executable instructions.
+
+After deterministic validation and publication, the agent writes a separate
+advisory transcript; a blocked run stays blocked. Strict JSON shape, subject,
+source reference, bounded text and account-code membership checks reject invalid
+responses; malformed output gets one retry, then no advice. The fixed HTTPS
+endpoint rejects redirects, requests have timeouts and cases/token counts are
+bounded. Provider, quota, parsing or transcript errors cannot enter the
+accounting failure path. Even valid-looking suggestions may be wrong: humans
+verify them before changing input evidence. No model disposition, calculation,
+mapping application or validation override is accepted. Offline remains the
+default; the key and endpoint are excluded from transcripts.
 
 ## Unresolved accounting
 

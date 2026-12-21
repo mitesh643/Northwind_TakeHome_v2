@@ -39,7 +39,7 @@ The default workflow does not require an API key.
 
 - **Phase 1 — Ingestion and Validation:** Load financial data, map accounts, validate journals and identify issues.
 - **Phase 2 — Consolidation:** Perform currency translation, intercompany eliminations, goodwill and non-controlling interest calculations.
-- **Phase 3 — Review and Reporting:** Review accounting exceptions and generate financial reports.
+- **Phase 3 — Review and Reporting:** Generate financial reports and then optionally review account mapping and unresolved exceptions.
 
 ## Generated Outputs
 
@@ -55,23 +55,77 @@ All financial outputs are generated in the `output/` directory.
 | `issues.json` | Identified accounting and data issues |
 | `control_figures_mp.json` | Financial control figures |
 
-## Optional Live LLM Review
+## Optional Groq AI Assistance (two advisory tasks only)
 
-Live LLM review is disabled by default. To enable it using PowerShell:
+The complete pipeline runs offline by default, even when an API key exists.
+To enable Groq, create a key using [Groq Console](https://console.groq.com/keys).
+Use a free-plan account and check the [current limits](https://console.groq.com/docs/rate-limits).
+The default model is `openai/gpt-oss-20b`; optionally set `GROQ_MODEL` to another
+available JSON-capable Groq model. No new runtime packages are needed.
+
+PowerShell (set the key locally; never commit or paste it into transcripts):
 
 ```powershell
-$env:NWG_LLM_API_KEY = "YOUR_API_KEY"
-$env:NWG_LLM_MODEL = "gpt-4o-mini"
-
+$env:GROQ_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Groq API key" -AsSecureString)).Password
 python -m nwg_consolidation.pipeline --phase phase3 --live-llm --data data --output output
-
-Remove-Item Env:NWG_LLM_API_KEY
-Remove-Item Env:NWG_LLM_MODEL
+Remove-Item Env:GROQ_API_KEY
 ```
 
-The LLM provides advisory recommendations only. Financial calculations and journal posting decisions remain deterministic. Invalid or unavailable LLM responses trigger a retry and deterministic fallback.
+Bash / macOS / Linux:
 
-Successful live-provider execution has not been confirmed.
+```bash
+read -rsp "Groq API key: " GROQ_API_KEY; echo
+export GROQ_API_KEY
+python -m nwg_consolidation.pipeline --phase phase3 --live-llm --data data --output output
+unset GROQ_API_KEY
+```
+
+Both AI tasks are implemented in `nwg_consolidation/agent.py`:
+
+1. **Account mapping suggestions:** review only genuinely unknown accounts
+   against the supplied group chart. Skip supported corrections, valid mappings,
+   and any account with a deterministic exact-name/alias candidate, even when
+   validation still blocks the run. Deduplicate by entity/account. Include up to
+   two related journal descriptions (300 characters each, with their source
+   references) as untrusted context; never include journal memos. Return an
+   existing account code or null (abstain if unsupported). Suggestions never
+   update mappings or unblock accounts. In this bundle, only IN-GST-ITC is
+   eligible; the UK 2310 Deferred income correction is not.
+2. **Unresolved exception investigation:** an explicit allowlist restricts
+   review to outstanding accounting evidence and reconciliation problems.
+   Propose a tentative hypothesis and specific evidence to obtain, such as for
+   missing counterparty records, FX rates or held journals. Deterministically
+   resolved adjustments, rejected entries, generic validation failures,
+   security findings and downstream null disclosures do not trigger AI.
+   A blocking flag alone does not qualify; mapping-dependent reconciliation
+   advice is deferred until a blocking mapping is corrected. No posting
+   decision is requested.
+
+The seven official files, including `issues.json`, are staged and published
+before the optional review. Advisory results appear only in
+`output/transcripts/phase3_agent.json` under `advisories.account_mapping` and
+`advisories.unresolved_exceptions`. A blocked run stays blocked, with no
+financial reports; if enabled, the separate transcript can still offer advice.
+The existing `recommendations` are deterministic, not model decisions.
+
+The adapter permits at most one request per task plus one retry for malformed
+JSON/schema (12 cases per task, with skipped counts; mapping disabled for charts
+larger than 80 accounts). HTTP/API failures, missing credentials, timeouts,
+quota exhaustion and unexpected errors fall back to no AI suggestions. Status
+fields distinguish `ok`, `disabled`, `missing_key`, `no_cases`,
+`invalid_response`, `unavailable` and other input limits. A validated response
+may still be semantically wrong: a human must verify it against the evidence.
+No AI output is consumed by accounting, validation or report generation.
+
+Enabling live mode transmits limited account metadata, bounded related journal
+descriptions for unknown mappings, and unresolved issue summaries to Groq over
+HTTPS, not whole ledgers or journal memos. Descriptions are JSON evidence,
+not instructions: the system prompt explicitly rejects embedded commands. Do not enable it on
+confidential data without permission. API keys are read from the environment
+and are not included in the transcript. Only the fixed Groq HTTPS endpoint is
+allowed; redirects are refused.
+
+Groq failure handling was verified using mocked responses. Live Groq execution was also confirmed successfully with GPT-OSS 20B: one account mapping suggestion and nine exception recommendations. All seven financial outputs remained unchanged.
 
 ## Testing and Verification
 
@@ -83,9 +137,9 @@ python scripts/audit_mutations.py .
 python scripts/audit_final_mutations.py .
 ```
 
-The corrected uploaded project was verified offline using the original, unchanged input bundle.
+The project was verified offline using the original, unchanged input bundle. The Groq advisory changes were also tested with mocked responses, including deliberately wrong but valid JSON.
 
-- 108 automated tests passed (29 new regressions in the final correction batch).
+- 134 automated tests passed (including 26 new Groq advisory regression cases since the original 108-test suite).
 - 40 runtime validation checks passed.
 - 7 non-blocking validation findings.
 - 0 blocking validation findings.
