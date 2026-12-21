@@ -162,6 +162,8 @@ The consolidated trial balance retains an unresolved difference of GBP 1,107,945
 
 ### ChatGPT
 
+- [Groq integration and verification](https://chatgpt.com/share/6b296dba-f398-83ee-9161-05f45d50ec80)
+
 - [Main assignment conversation](https://chatgpt.com/share/6b262e72-b434-83ee-bb32-9bf3f375c74c)
 
 
