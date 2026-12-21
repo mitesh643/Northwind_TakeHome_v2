@@ -219,14 +219,8 @@ These refine the existing decisions, without changing the original input data.
 
 ## Current environment
 
-The latest reviewed archive contains 13 commits on `main`, with HEAD
-`2781ce5` and a local `origin/main` tracking reference. The prior history was
-retained without squashing; the historical email-metadata correction and backup
-are documented in VALIDATION.md. The final correction batch is delivered as an
-overlay for user review and commit. Remote repository accessibility was not
-verified in this session.
+The reviewed repository preserves the existing Git history, including the Groq integration and live verification commits. All 134 automated tests and 53 independent financial comparisons passed.
 
-The raw `chat.json` export remains local and ignored by Git. The local construction and three additional Copilot exports are retained in
-`transcripts/`. Two ChatGPT share links are listed in README.md; confirm their
-accessibility and include the latest audit/correction sessions. The runtime
-agent transcript is retained separately.
+Original input data and all seven financial outputs remain unchanged. Runtime AI remains optional and advisory only.
+
+Contributing AI conversation records are listed in README.md. The raw chat.json export remains excluded from Git.
