@@ -181,3 +181,7 @@ A complete shared link/export of the 22 December submission-hardening conversati
 ### Runtime Agent
 
 - [Agent execution transcript](transcripts/phase3_agent.md)
+
+### Final submission audit
+
+- [Final ChatGPT audit and verification](https://chatgpt.com/share/6b29ebcf-a910-83ee-b7a1-5cc22c8b83fb)
