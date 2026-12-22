@@ -12,6 +12,6 @@ The current implementation is designed for three entities and processes records 
 
 The most challenging part is not the financial arithmetic but determining whether the underlying evidence can be trusted. A calculation can be mathematically correct and still produce an incorrect financial statement if mappings, dates or intercompany records are wrong.
 
-During verification, I found that passing tests alone did not establish financial correctness. Input mutations and independent recalculations exposed validation gaps that were subsequently corrected. The final implementation passed 134 automated tests and 53 independent financial comparisons.
+During verification, I found that passing tests alone did not establish financial correctness. Input mutations and independent recalculations exposed validation gaps that were subsequently corrected. The final implementation passed 190 automated tests and 53 independent financial comparisons.
 
 Where accounting evidence remains unavailable, the system reports the limitation rather than inventing financial values. I believe this traceability and refusal to guess are essential for a reliable financial reporting product.

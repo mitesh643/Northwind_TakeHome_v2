@@ -567,3 +567,86 @@ the submission transcript links before pushing.
 - All seven official financial outputs matched the original baseline byte for byte.
 - Original input data and journal dispositions remained unchanged.
 - All AI recommendations remain advisory only.
+
+
+## 22 December 2026 — submission hardening (additional independent review)
+
+The uploaded candidate already passed 134 tests and contained successful real
+Groq execution evidence (one mapping abstention, nine exception reviews).
+The entire original data set was compared byte-for-byte to both uploads.
+New independent regressions challenged policy and schema interpretation, source
+lineage, financial reconciliation, report rounding, and file publication.
+The same 30 new tests produced **28 failures and 2 passes** against the
+uploaded code and **30 passes** after corrections. These are regression-case
+results, not a count of distinct root causes.
+
+Corrections:
+- Check the supplied group accounting policy version and reject unsupported
+  substantive changes; enforce CSV field count/physical lines, strict dates,
+  nonnegative India Dr/Cr magnitudes and duplicate-key/type-safe journal JSON.
+- Check entity financial years/parent ownership, India TB period, FX quote
+  convention and reserved COA types/normal balances. Block unsupported active
+  intercompany and additional revenue roles instead of silently consolidating.
+- Parse exactly one complete acquisition evidence field/table value, reconciling
+  individual India equity components and the full adjusted parent investment.
+  Eliminate the full carrying amount, including correcting journals. Require
+  necessary source accounts, reject unsupported bargain purchase treatment,
+  and trace the effective direct or cross FX source.
+- Ensure final CSV half-up rounding matches JSON; reject JSON figures that would
+  lose reported cents. Refuse output locations within original data, and write
+  blocked issue reports by atomic replacement to protect linked input files.
+
+After the last change: **164 tests passed**, **53 independent financial
+comparisons passed**, all 34 previous input-mutation scenarios plus fresh-output
+reruns were executed, all seven original-bundle official files matched the
+uploaded live results after line-ending normalization, all 15 data files were
+byte-identical to both uploaded archives, and phase 3 returned zero blocking
+findings (40 checks passed, 7 non-blocking findings). The original actual live
+Groq sidecar is retained. The final review used offline/mocked calls, not a new
+real Groq key. The original data gaps and null figures remain intentionally
+unresolved. Logs and input/output hash comparisons are in
+`verification/submission_*`. See `SUBMISSION_AUDIT.md` for final integration,
+limitations and submission requirements.
+
+The hardening changes are supplied as a reviewed working-tree update; commit
+and push them locally without rewriting the original commit history, and
+include this full AI conversation in the submission transcript links.
+
+
+## 22 December 2026 — requested five-case follow-up audit
+
+The exact same final 26 tests were executed against the previous 164-test
+audited archive and against the corrected candidate. The earlier archive
+produced **18 failures, 8 passes**. The corrected code produced **26 passes**;
+the complete suite is now **190 passed**, retaining all 164 prior cases.
+
+- Additional externally classified revenue: US, UK and India, including posted
+  US/India journals; independent tests calculate +GBP 100,000 per valid new
+  source TB scenario and +GBP 1,000 for the valid journal scenarios. Revenue,
+  the signed consolidated TB, P&L and source-to-ledger reconciliation agree.
+  Unsupported internal revenue is blocked even when India YTD nets to zero.
+- Zero nominal foreign balance with nonzero carrying amount: SGD both with and
+  without closing quotes, and an additional USD bank; all block. The valid
+  zero/zero pair passes with the supplied closing rate.
+- Conflicting direct/cross FX: opening, average, H2 average, spot and closing
+  INR, plus SGD closing, all block with direct quote and both cross legs.
+  Exact and normally rounded direct quotes remain valid and drive reports.
+- Fair-value evidence: replacement, added contradictory narrative, and an
+  additional valuation table row all block rather than invent revised goodwill.
+- Missing acquisition accounts: balanced TB mutations removing US 1600,
+  US 1610, IN-SC and IN-RE already blocked with precise source-specific issues;
+  no change to those checks was necessary.
+
+The independently maintained financial checker now derives external revenue
+from chart classifications and respects valid direct quotes. It passed **53**
+comparisons on the original data, **54** on each of the three new-revenue TB
+scenarios, and **53** on each of the two consistent direct-rate scenarios.
+Phase 3 still reports 40 passed validation checks and 7 nonblocking findings.
+All seven regenerated original-bundle reports match the uploaded live outputs
+after normalizing line endings. All 15 original input files, the original
+financial outputs and historical live transcript, and agent.py remain
+byte-for-byte unchanged. No new real Groq calls were made in this environment.
+
+Logs, previous-version failures and hash evidence are in
+verification/five_case_*. See FIVE_CASE_AUDIT.md for scope and remaining
+requirements. The changes are deterministic and do not alter AI policy.

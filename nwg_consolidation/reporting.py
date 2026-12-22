@@ -7,7 +7,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 from nwg_consolidation.models import Phase1Result, Phase2Result, SourceRef
-from nwg_consolidation.fx import computed_gbp_equal
+from nwg_consolidation.fx import computed_gbp_equal, gbp_rate_sources
+from nwg_consolidation.revenue import external_revenue_codes
 
 
 TWO_PLACES = Decimal("0.01")
@@ -21,7 +22,12 @@ def _number(value: Decimal) -> float:
     value = _two(value)
     if value == 0:
         value = Decimal("0.00")
-    return float(value)
+    as_number = float(value)
+    # JSON numbers are emitted through Python's float encoder. Reject values
+    # that would silently lose reportable cents rather than publish wrong totals.
+    if not Decimal(str(as_number)).is_finite() or Decimal(str(as_number)) != value:
+        raise ValueError("Reported amount cannot be represented to two decimals as a JSON number")
+    return as_number
 
 
 def present_statement_amount(statement: str, code: str, amount: Decimal, account_type: str | None = None) -> Decimal:
@@ -86,19 +92,15 @@ def _equity_rollforward(phase1: Phase1Result, phase2: Phase2Result) -> dict:
         "data/acquisition_note.md",
         record_id="India acquisition evidence",
     )
-    spot_rate_sources = tuple(
-        rate.source
-        for rate in phase1.bundle.fx_rates
-        if rate.rate_type == "spot"
-        and (rate.base_currency, rate.quote_currency)
-        in {("GBP", "USD"), ("USD", "INR")}
-    )
+    spot_rate_sources = gbp_rate_sources(phase1.bundle, "INR", "spot")
+    selected_translation_sources = {
+        source for kind in ("spot", "h2_average", "closing")
+        for source in gbp_rate_sources(phase1.bundle, "INR", kind)
+    }
+    # Preserve file-order lineage while retaining only the selected rate legs.
     translation_rate_sources = tuple(
-        rate.source
-        for rate in phase1.bundle.fx_rates
-        if rate.rate_type in {"spot", "h2_average", "closing"}
-        and (rate.base_currency, rate.quote_currency)
-        in {("GBP", "USD"), ("USD", "INR")}
+        rate.source for rate in phase1.bundle.fx_rates
+        if rate.source in selected_translation_sources
     )
     india_profit_sources = tuple(
         source
@@ -268,7 +270,7 @@ def write_consolidated_tb(
                     "statement": record.statement,
                     "local_currency": record.local_currency,
                     "local_amount": str(record.local_amount),
-                    "gbp_amount": format(record.gbp_amount, ".2f"),
+                    "gbp_amount": format(_two(record.gbp_amount), ".2f"),
                     "rate": "" if record.rate is None else str(record.rate),
                     "rate_type": record.rate_type,
                     "source_file": record.source.file,
@@ -300,7 +302,8 @@ def _aggregated_statement(
             "account_name": names[code],
             "amount_gbp": _number(
                 present_statement_amount(statement, code, amount,
-                    group_accounts[code].account_type if group_accounts is not None else None)
+                    (group_accounts[code].account_type if group_accounts is not None else
+                     "Revenue" if statement == "PL" and code in phase2.external_revenue_codes else None))
             ),
         }
         for code, amount in sorted(totals.items())
@@ -407,6 +410,15 @@ def write_balance_sheet(
 def write_profit_and_loss(output_dir: Path, phase2: Phase2Result, phase1: Phase1Result | None = None) -> Path:
     path = output_dir / "profit_and_loss.json"
     p_and_l = _aggregated_statement(phase2, "PL", phase1.bundle.group_accounts if phase1 else None)
+    codes = external_revenue_codes(phase1.bundle.group_accounts) if phase1 else phase2.external_revenue_codes
+    account_basis = (
+        {"external_revenue_account": codes[0]} if len(codes) == 1
+        else {"external_revenue_accounts": list(codes)}
+    )
+    revenue_description = (
+        f"External revenue is account {codes[0]}." if len(codes) == 1
+        else f"External revenue is accounts {', '.join(codes)}."
+    )
     unresolved_internal_income = sum(
         (
             record.gbp_amount
@@ -422,7 +434,7 @@ def write_profit_and_loss(output_dir: Path, phase2: Phase2Result, phase1: Phase1
                 "period": "FY2024",
                 "lines": p_and_l,
                 "revenue_basis": {
-                    "external_revenue_account": "4100",
+                    **account_basis,
                     "unresolved_internal_income_account": "4200",
                     "unresolved_internal_income_gbp": _number(
                         present_statement_amount(
@@ -433,12 +445,12 @@ def write_profit_and_loss(output_dir: Path, phase2: Phase2Result, phase1: Phase1
                 },
                 "status": "partial",
                 "reason": (
-                    "External revenue is account 4100. Unresolved internal income "
+                    f"{revenue_description} Unresolved internal income "
                     "in account 4200 is shown separately and is not included in "
                     "external revenue; final group profit also depends on held "
                     "journal evidence."
                     if intercompany_is_unresolved(phase2)
-                    else "External revenue is account 4100. Intercompany cutoff is "
+                    else f"{revenue_description} Intercompany cutoff is "
                     "reconciled; final group profit remains partial pending remaining "
                     "journal and financial evidence."
                 ),
@@ -595,7 +607,7 @@ def write_eliminations(output_dir: Path, phase2: Phase2Result) -> Path:
                 "account_code": record.group_account, "account_name": record.account_name,
                 "local_currency": "GBP" if reference else record.local_currency,
                 "local_amount": str(amount if reference else record.local_amount),
-                "gbp_amount": format(amount, ".2f"),
+                "gbp_amount": format(_two(amount), ".2f"),
                 "rate": "1" if reference else (str(record.rate) if record.rate is not None else ""),
                 "rate_type": "acquisition date reference" if reference else record.rate_type,
                 "source_file": record.source.file,
@@ -627,17 +639,16 @@ def write_control_figures(
     phase2: Phase2Result,
     initials: str = "mp",
 ) -> tuple[dict, Path]:
+    codes = set(external_revenue_codes(phase1.bundle.group_accounts))
     external_revenue_ledger = sum(
         (
             record.gbp_amount
             for record in phase2.consolidated_records
-            if record.statement == "PL" and record.group_account == "4100"
+            if record.statement == "PL" and record.group_account in codes
         ),
         Decimal(0),
     )
-    group_revenue = present_statement_amount(
-        "PL", "4100", external_revenue_ledger
-    )
+    group_revenue = -external_revenue_ledger
 
     counts = {
         "post": sum(

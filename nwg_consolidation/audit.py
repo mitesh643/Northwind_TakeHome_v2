@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from nwg_consolidation.models import (
     AgentRecommendation,
@@ -88,10 +89,15 @@ def write_issues(
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / "issues.json"
-    path.write_text(
-        json.dumps(issues_as_dict(issues, journal_decisions), indent=2) + "\n",
-        encoding="utf-8",
-    )
+    # Replace the directory entry instead of writing through an existing
+    # file/link. A blocked rerun must not damage its source evidence.
+    with TemporaryDirectory(prefix=".issues-", dir=output_dir) as temporary:
+        stage = Path(temporary) / path.name
+        stage.write_text(
+            json.dumps(issues_as_dict(issues, journal_decisions), indent=2) + "\n",
+            encoding="utf-8",
+        )
+        stage.replace(path)
     return path
 
 

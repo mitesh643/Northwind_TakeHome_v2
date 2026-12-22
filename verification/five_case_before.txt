@@ -1,0 +1,221 @@
+FFF.FFF.FFFFF.F.FF....FFFF                                               [100%]
+=================================== FAILURES ===================================
+___________ test_new_external_revenue_is_included_in_all_reports[US] ___________
+tests/test_requested_five_cases.py:126: in test_new_external_revenue_is_included_in_all_reports
+    result = run_phase3(data, out)
+nwg_consolidation/pipeline.py:344: in run_phase3
+    result = _generate_phase3(data_dir, stage)
+nwg_consolidation/pipeline.py:244: in _generate_phase3
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
+nwg_consolidation/pipeline.py:76: in _block_on_checks
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
+E   nwg_consolidation.pipeline.BlockedRun: UNSUPPORTED-ACCOUNT-ACTIVITY-US-4110-27-None-None
+___________ test_new_external_revenue_is_included_in_all_reports[UK] ___________
+tests/test_requested_five_cases.py:126: in test_new_external_revenue_is_included_in_all_reports
+    result = run_phase3(data, out)
+nwg_consolidation/pipeline.py:344: in run_phase3
+    result = _generate_phase3(data_dir, stage)
+nwg_consolidation/pipeline.py:244: in _generate_phase3
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
+nwg_consolidation/pipeline.py:76: in _block_on_checks
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
+E   nwg_consolidation.pipeline.BlockedRun: UNSUPPORTED-ACCOUNT-ACTIVITY-UK-4010-25-None-None
+___________ test_new_external_revenue_is_included_in_all_reports[IN] ___________
+tests/test_requested_five_cases.py:126: in test_new_external_revenue_is_included_in_all_reports
+    result = run_phase3(data, out)
+nwg_consolidation/pipeline.py:344: in run_phase3
+    result = _generate_phase3(data_dir, stage)
+nwg_consolidation/pipeline.py:244: in _generate_phase3
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
+nwg_consolidation/pipeline.py:76: in _block_on_checks
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
+E   nwg_consolidation.pipeline.BlockedRun: UNSUPPORTED-ACCOUNT-ACTIVITY-IN-IN-SERV-22-None-None
+_ test_zero_foreign_amount_with_nonzero_carrying_balance_blocks[1210-SGD-False] _
+tests/test_requested_five_cases.py:165: in test_zero_foreign_amount_with_nonzero_carrying_balance_blocks
+    fail_closed(data, tmp_path / "out", "invalid_transaction_amount", "tb_uk.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_zero_foreign_amount_with_nonzero_carrying_balance_blocks[1210-SGD-True] _
+tests/test_requested_five_cases.py:165: in test_zero_foreign_amount_with_nonzero_carrying_balance_blocks
+    fail_closed(data, tmp_path / "out", "invalid_transaction_amount", "tb_uk.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_zero_foreign_amount_with_nonzero_carrying_balance_blocks[1200-USD-True] _
+tests/test_requested_five_cases.py:165: in test_zero_foreign_amount_with_nonzero_carrying_balance_blocks
+    fail_closed(data, tmp_path / "out", "invalid_transaction_amount", "tb_uk.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+______ test_conflicting_direct_and_cross_rates_block[opening-2023-12-31] _______
+tests/test_requested_five_cases.py:186: in test_conflicting_direct_and_cross_rates_block
+    matches = fail_closed(data, tmp_path / "out", "fx_rate_conflict", "fx_rates.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+________ test_conflicting_direct_and_cross_rates_block[average-FY2024] _________
+tests/test_requested_five_cases.py:186: in test_conflicting_direct_and_cross_rates_block
+    matches = fail_closed(data, tmp_path / "out", "fx_rate_conflict", "fx_rates.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_conflicting_direct_and_cross_rates_block[h2_average-2024-07-01 to 2024-12-31] _
+tests/test_requested_five_cases.py:186: in test_conflicting_direct_and_cross_rates_block
+    matches = fail_closed(data, tmp_path / "out", "fx_rate_conflict", "fx_rates.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+________ test_conflicting_direct_and_cross_rates_block[spot-2024-07-01] ________
+tests/test_requested_five_cases.py:186: in test_conflicting_direct_and_cross_rates_block
+    matches = fail_closed(data, tmp_path / "out", "fx_rate_conflict", "fx_rates.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+______ test_conflicting_direct_and_cross_rates_block[closing-2024-12-31] _______
+tests/test_requested_five_cases.py:186: in test_conflicting_direct_and_cross_rates_block
+    matches = fail_closed(data, tmp_path / "out", "fx_rate_conflict", "fx_rates.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+______ test_consistent_direct_rate_or_rounding_uses_direct_quote[107.28] _______
+tests/test_requested_five_cases.py:200: in test_consistent_direct_rate_or_rounding_uses_direct_quote
+    independently_verify(data, out, 53)
+tests/test_requested_five_cases.py:71: in independently_verify
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+E   AssertionError: FX INR per GBP spot, H2, close: 105.446655 107.791800 107.281860
+E     Raw TB sums: {'US': Decimal('0.00'), 'UK': Decimal('0.00'), 'IN': Decimal('0.00')}
+E     Journal counts: 14 2 4
+E     Adjusted TB sums: {'US': Decimal('0.00'), 'UK': Decimal('0.00'), 'IN': Decimal('0.00')}
+E     India raw July-Dec revenue, raw profit, adjusted profit: 437000000.00 42000000.00 32800000.00
+E     India preacquisition monthly profit: 18000000.00
+E     India raw and adjusted net assets from BS 720000000.00 710800000.00
+E     US revenue: 14397496.09
+E     UK revenue: 9850000.00
+E     India revenue: 4054111.72
+E     Group external revenue: 28301607.81
+E     NCI share of profit: 60858.06
+E     NCI at completion: 1285958.29
+E     NCI closing from asset-liability method: 1325107.53
+E     Goodwill closing: 1375815.07
+E     Goodwill acquisition: 1399759.91
+E     India net asset CTA: -108544.12
+E     India goodwill CTA: -23944.83
+E     India owners CTA: -110780.13
+E     India NCI CTA: -21708.82
+E     IC original: 20066.42
+E     IC remeasurement: 11957.88
+E     IC residual: 8108.54
+E     IC matched PL residual: 2124.83
+E     IC full PL residual: 10074.75
+E     US adjusted profit before group entries: 1490023.47
+E     UK adjusted profit before group entries: 1032092.28
+E     IN adjusted profit before group entries: 304290.31
+E     Recomputed provisional grouped P&L (debit/credit signs):
+E     4100: -28301607.81
+E     4200: -7949.92
+E     5100: 15216592.61
+E     6100: 5377709.98
+E     6200: 789466.86
+E     6300: 0.00
+E     6400: 1010034.30
+E     6500: 1739154.56
+E     7100: 300580.07
+E     7300: 9833.05
+E     8100: 1051738.12
+E     Supported-ledger provisional profit, NOT final: 2814448.18
+E     Recomputed provisional grouped BS (debit/credit signs):
+E     1100: 7810225.90
+E     1200: 6665436.66
+E     1250: 8108.54
+E     1300: 3218502.18
+E     1400: 497942.01
+E     1500: 13174020.23
+E     1510: -4166669.11
+E     1600: 1013567.44
+E     1610: 0.00
+E     1700: 1375815.07
+E     2100: -4104779.23
+E     2150: 0.00
+E     2200: -923226.34
+E     2300: -483272.15
+E     2400: -770007.16
+E     2500: -3911844.93
+E     Provisional asset sum, including carried-forward SGD and UK investment: 29596948.92
+E     Provisional liability sum: 10193129.80
+E     PASS group_revenue 28301607.81
+E     PASS profit_nci 60858.06
+E     Traceback (most recent call last):
+E       File "/workspace/scratch/d3c7a0ba92e6/five_case_audit/before_source/scripts/verify_financials.py", line 136, in <module>
+E         check(key,controls[key],expected)
+E       File "/workspace/scratch/d3c7a0ba92e6/five_case_audit/before_source/scripts/verify_financials.py", line 127, in check
+E         assert actual is not None and D(str(actual))==q(expected),(label,actual,q(expected))
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     AssertionError: ('nci_closing', Decimal('1325130.5'), Decimal('1325107.53'))
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python', '/workspace/scratch...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: (\'nci_closing\', Decimal(\'1325130.5\'), Decimal(\'1325107.53\'))\n').returncode
+_______ test_changed_or_contradictory_fair_value_evidence_blocks[append] _______
+tests/test_requested_five_cases.py:214: in test_changed_or_contradictory_fair_value_evidence_blocks
+    fail_closed(data, tmp_path / "out", "input_load_failure", "acquisition_note.md")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_______ test_changed_or_contradictory_fair_value_evidence_blocks[table] ________
+tests/test_requested_five_cases.py:214: in test_changed_or_contradictory_fair_value_evidence_blocks
+    fail_closed(data, tmp_path / "out", "input_load_failure", "acquisition_note.md")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_______ test_new_external_revenue_from_posted_journal[US-4110-1100-1278] _______
+tests/test_requested_five_cases.py:255: in test_new_external_revenue_from_posted_journal
+    result = run_phase3(data, tmp_path / "out")
+nwg_consolidation/pipeline.py:344: in run_phase3
+    result = _generate_phase3(data_dir, stage)
+nwg_consolidation/pipeline.py:244: in _generate_phase3
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
+nwg_consolidation/pipeline.py:76: in _block_on_checks
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
+E   nwg_consolidation.pipeline.BlockedRun: UNSUPPORTED-ACCOUNT-ACTIVITY-US-4110-2-JE-AUDIT-REV-2
+_ test_new_external_revenue_from_posted_journal[IN-IN-SERV-IN-BNK-01-107791.80] _
+tests/test_requested_five_cases.py:255: in test_new_external_revenue_from_posted_journal
+    result = run_phase3(data, tmp_path / "out")
+nwg_consolidation/pipeline.py:344: in run_phase3
+    result = _generate_phase3(data_dir, stage)
+nwg_consolidation/pipeline.py:244: in _generate_phase3
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
+nwg_consolidation/pipeline.py:76: in _block_on_checks
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
+E   nwg_consolidation.pipeline.BlockedRun: UNSUPPORTED-ACCOUNT-ACTIVITY-IN-IN-SERV-2-JE-AUDIT-REV-2
+________ test_internal_india_monthly_revenue_with_zero_ytd_still_blocks ________
+tests/test_requested_five_cases.py:279: in test_internal_india_monthly_revenue_with_zero_ytd_still_blocks
+    fail_closed(data, tmp_path / "out", "unsupported_account_activity", "in_pl_monthly.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+______________ test_conflicting_sgd_direct_and_cross_rates_block _______________
+tests/test_requested_five_cases.py:287: in test_conflicting_sgd_direct_and_cross_rates_block
+    fail_closed(data, tmp_path / "out", "fx_rate_conflict", "fx_rates.csv")
+tests/test_requested_five_cases.py:79: in fail_closed
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+=========================== short test summary info ============================
+FAILED tests/test_requested_five_cases.py::test_new_external_revenue_is_included_in_all_reports[US]
+FAILED tests/test_requested_five_cases.py::test_new_external_revenue_is_included_in_all_reports[UK]
+FAILED tests/test_requested_five_cases.py::test_new_external_revenue_is_included_in_all_reports[IN]
+FAILED tests/test_requested_five_cases.py::test_zero_foreign_amount_with_nonzero_carrying_balance_blocks[1210-SGD-False]
+FAILED tests/test_requested_five_cases.py::test_zero_foreign_amount_with_nonzero_carrying_balance_blocks[1210-SGD-True]
+FAILED tests/test_requested_five_cases.py::test_zero_foreign_amount_with_nonzero_carrying_balance_blocks[1200-USD-True]
+FAILED tests/test_requested_five_cases.py::test_conflicting_direct_and_cross_rates_block[opening-2023-12-31]
+FAILED tests/test_requested_five_cases.py::test_conflicting_direct_and_cross_rates_block[average-FY2024]
+FAILED tests/test_requested_five_cases.py::test_conflicting_direct_and_cross_rates_block[h2_average-2024-07-01 to 2024-12-31]
+FAILED tests/test_requested_five_cases.py::test_conflicting_direct_and_cross_rates_block[spot-2024-07-01]
+FAILED tests/test_requested_five_cases.py::test_conflicting_direct_and_cross_rates_block[closing-2024-12-31]
+FAILED tests/test_requested_five_cases.py::test_consistent_direct_rate_or_rounding_uses_direct_quote[107.28]
+FAILED tests/test_requested_five_cases.py::test_changed_or_contradictory_fair_value_evidence_blocks[append]
+FAILED tests/test_requested_five_cases.py::test_changed_or_contradictory_fair_value_evidence_blocks[table]
+FAILED tests/test_requested_five_cases.py::test_new_external_revenue_from_posted_journal[US-4110-1100-1278]
+FAILED tests/test_requested_five_cases.py::test_new_external_revenue_from_posted_journal[IN-IN-SERV-IN-BNK-01-107791.80]
+FAILED tests/test_requested_five_cases.py::test_internal_india_monthly_revenue_with_zero_ytd_still_blocks
+FAILED tests/test_requested_five_cases.py::test_conflicting_sgd_direct_and_cross_rates_block
+18 failed, 8 passed in 1.14s

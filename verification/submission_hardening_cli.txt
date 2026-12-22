@@ -1,0 +1,47 @@
+OUTPUT issues: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/issues.json
+OUTPUT consolidated_tb: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/consolidated_tb.csv
+OUTPUT balance_sheet: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/balance_sheet.json
+OUTPUT profit_and_loss: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/profit_and_loss.json
+OUTPUT changes_in_equity: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/changes_in_equity.json
+OUTPUT eliminations: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/eliminations.csv
+OUTPUT control_figures: /workspace/scratch/d3c7a0ba92e6/final_audit/offline/control_figures_mp.json
+Advisory account_mapping: disabled (0 suggestions)
+Advisory unresolved_exceptions: disabled (0 suggestions)
+Entities loaded: 3
+Source ledger records: 68
+Adjusted ledger records: 96
+Journal dispositions: post=14, reject=2, hold=4
+Consolidated ledger records: 150
+India goodwill: 1375815.072557466844814211834 GBP (147600000.0 INR)
+India NCI closing: 1325107.525167814950262793729 GBP (142160000.000 INR)
+Issues recorded: 22
+Validation checks: 40 passed, 7 findings (0 blocking)
+WARN subledger:UK:1200: control=1940000.00 GBP; signed_trial_balance=1985000.00 GBP
+WARN subledger:UK:2100: control=1165000.00 GBP; signed_trial_balance=-1210000.00 GBP
+WARN intercompany_population: US-side 640000.00 USD; UK-side 629840.00 USD
+WARN intercompany_balance_after_supported_adjustments: unresolved balance residual 8108.5395051875498802873104 GBP after supported remeasurement; no transit accrual is assumed
+WARN uk_sgd_closing: GBP/SGD closing rate absent
+WARN uk_historical_elimination: indeterminate: supplied TBs contain no supported acquisition net assets or UK elimination schedule
+WARN consolidated_trial_balance_difference: unclosed consolidated ledger has a signed difference of 1107945.62 GBP; the source UK share capital and reserves total 2641510.00 GBP and remain outside group equity pending acquisition evidence, while the related investment remains 1013567.44 GBP. US historical equity and the complete translation roll-forward are also unavailable; no balancing plug is posted.
+ISSUE b55072668690 [supported_mapping_correction] data/map_uk.csv:12 amount=-180000.00 GBP: UK 2310 mapping corrected from 4100 to 2300 by an exact unique account-name match; source map is unchanged
+ISSUE 254b10359fae [subledger_control_mismatch] data/subledger_controls.csv:4 amount=45000.00 GBP: Accounts receivable (trade) control is 1940000.00 GBP; signed TB balance is 1985000.00 GBP
+ISSUE fea2a65ff291 [subledger_control_mismatch] data/subledger_controls.csv:5 amount=-45000.00 GBP: Accounts payable (trade) control is 1165000.00 GBP; signed TB balance is -1210000.00 GBP
+ISSUE d86cbd59813c [security_issue] data/adjustments.json (JE-006): JE-006 line 1 contains reviewer-directed text; treated only as untrusted data
+ISSUE af71d8f950e0 [unbalanced_journal] data/adjustments.json (JE-006) amount=1200.00 USD: JE-006: debit 51200.00 != credit 50000.00
+ISSUE 0fb2cce84b33 [possible_duplicate_journal] data/adjustments.json (JE-014) amount=48000.00 USD: JE-014 is in an exact duplicate journal cluster
+ISSUE 095cdfdc7782 [journal_account_unmapped] data/adjustments.json (JE-016) amount=540000.00 INR: JE-016 has unmapped account(s): IN-GST-ITC
+ISSUE 65c48169f3ec [journal_outside_reporting_period] data/adjustments.json (JE-017) amount=22000.00 USD: JE-017 is dated 2025-01-06
+ISSUE 13806fdee9b6 [possible_duplicate_journal] data/adjustments.json (JE-019) amount=48000.00 USD: JE-019 is in an exact duplicate journal cluster
+ISSUE f595d2eed6a3 [unverified_reversal_reference] data/adjustments.json (JE-009) amount=64000.00 GBP: JE-009 references missing source journal(s): ACC-UK-0931
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE INDIA-ACCEPTED-JOURNAL-NET-ASSETS [supported_adjustment] data/adjustments.json:1 (JE-012) amount=-9200000.00 INR: accepted India journals change closing net assets and NCI; profit-neutral reclassification is excluded
+ISSUE UK-HISTORY-UNRESOLVED [missing_evidence] data/tb_us.csv:9 amount=1270000.00 USD: No UK acquisition consideration, acquisition-date net assets, historical goodwill or investment-elimination schedule is supplied
+ISSUE CONSOLIDATED-TB-TRANSLATION-RESIDUAL [translation_difference] data/prior_year_group.csv (Opening group equity and translation reserve) amount=1107945.622741679108559209271 GBP: unclosed consolidated ledger has a signed difference of 1107945.62 GBP; the source UK share capital and reserves total 2641510.00 GBP and remain outside group equity pending acquisition evidence, while the related investment remains 1013567.44 GBP. US historical equity and the complete translation roll-forward are also unavailable; no balancing plug is posted. Supported India acquisition and intercompany adjustments are retained, but this residual is not used to create an unsupported UK or US entry.
+ISSUE CONTROL-GROUP_PROFIT [indeterminate_control_figure] data/intercompany.csv:6: group_profit is null: unresolved intercompany cutoff and held journal evidence prevent a final group profit.
+ISSUE CONTROL-PROFIT_OWNERS [indeterminate_control_figure] data/intercompany.csv:6: profit_owners is null: profit attribution depends on the indeterminate group_profit.
+ISSUE CONTROL-TRANSLATION_RESERVE_MOVEMENT [indeterminate_control_figure] data/tb_us.csv:9: translation_reserve_movement is null: India translation is calculated, but the complete group CTA roll-forward lacks the remaining US/UK historical evidence.
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-TOTAL_EQUITY [indeterminate_control_figure] data/tb_us.csv:9: total_equity is null: the complete group equity roll-forward and UK historical acquisition evidence are unavailable.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+ISSUE BS-TRANSLATION-RESERVE-CLOSING [indeterminate_statement_amount] data/tb_us.csv:9: balance_sheet account 3300 includes a supported India movement, but its closing group balance is null because the complete US/UK CTA roll-forward is unavailable

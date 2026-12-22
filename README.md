@@ -125,7 +125,7 @@ confidential data without permission. API keys are read from the environment
 and are not included in the transcript. Only the fixed Groq HTTPS endpoint is
 allowed; redirects are refused.
 
-Groq failure handling was verified using mocked responses. Live Groq execution was also confirmed successfully with GPT-OSS 20B: one account mapping suggestion and nine exception recommendations. All seven financial outputs remained unchanged.
+Groq failure handling was verified using mocked responses. The 21 December 2026 uploaded local run also recorded successful live GPT-OSS 20B requests: one mapping suggestion (abstention) and nine exception investigations. All seven financial outputs remained unchanged. The subsequent 22 December hardening review retained that transcript as historical evidence, reran the full suite offline and with mocked AI, and did not make a new live provider request. Rerun live mode locally with your own key before final submission.
 
 ## Testing and Verification
 
@@ -139,7 +139,7 @@ python scripts/audit_final_mutations.py .
 
 The project was verified offline using the original, unchanged input bundle. The Groq advisory changes were also tested with mocked responses, including deliberately wrong but valid JSON.
 
-- 134 automated tests passed (including 26 new Groq advisory regression cases since the original 108-test suite).
+- 190 automated tests passed (134 existing cases, 30 submission-hardening cases and 26 follow-up tests for five requested scenario families). The first 30 produced 28 failures on the uploaded pre-hardening code; the final 26 produced 18 failures on the prior audited version. All now pass.
 - 40 runtime validation checks passed.
 - 7 non-blocking validation findings.
 - 0 blocking validation findings.
@@ -148,9 +148,9 @@ The project was verified offline using the original, unchanged input bundle. The
 - 34 input-change scenarios (19 previous and 15 additional) were rerun on temporary copies, plus four fresh-output failure reruns.
 - All 15 original input-file SHA-256 hashes were preserved.
 
-Run the pipeline before the independent calculation script. The latter verifies the original bundle, not hypothetical inputs. Both mutation scripts generate their own copies and does not alter `data/`. See `VALIDATION.md` and `verification/` for reproducible evidence, including the final before/after mutation logs.
+Run the pipeline before the independent calculation script. The latter verifies the original bundle, not hypothetical inputs. Both mutation scripts generate their own copies and do not alter `data/`. See `VALIDATION.md` and `verification/` for reproducible evidence, including the final before/after mutation logs.
 
-Blocking input or accounting conflicts prevent publication of financial reports. Phase 3 stages all reports before publishing them; a failed run exits nonzero, writes structured `issues.json`, and clears stale official reports from the selected output directory. Required dates, supported entity scope and opening equity are validated. Unverified reversals remain held, supported foreign-currency monetary balances are remeasured, and new valid asset/liability codes are reported using the group chart. Missing or stale subledger controls are flagged. Non-blocking missing evidence remains explicitly disclosed. The consolidated ledger includes source record IDs and supporting references; elimination stages distinguish amounts posted to the closing ledger from acquisition-date references.
+Blocking input or accounting conflicts prevent publication of financial reports. Phase 3 stages all reports before publishing them; a failed run exits nonzero, writes structured `issues.json`, and clears stale official reports from the selected output directory. Required dates, supported entity scope and opening equity are validated. The prototype recognizes the supplied FY2024 accounting policy version (a whitespace-normalized policy fingerprint); policy changes require implementation and review. CSV structure, FX quote convention, acquisition evidence, reserved account roles and adjusted acquisition balances are checked. Unsupported intercompany activity, explicitly internal revenue in additional codes, conflicting direct/cross exchange rates, contradictory acquisition valuation evidence or bargain purchases block publication; output paths cannot write into the data directory. See [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md) and [FIVE_CASE_AUDIT.md](FIVE_CASE_AUDIT.md) for the final audits and remaining submission actions. Unverified reversals remain held, supported foreign-currency monetary balances are remeasured, and new valid asset/liability/external-revenue codes are reported using the group chart. The supplied chart has no external flag: Revenue/PL codes other than known intercompany 4200 are treated as external unless source/chart labels indicate internal or related-party activity, which blocks pending evidence. Zero/nonzero foreign and carrying amount contradictions block publication. Redundant same-period direct GBP and cross FX quotes must agree at the direct quote's stated precision; a legitimately rounded direct quote is used as required by policy. Missing or stale subledger controls are flagged. Non-blocking missing evidence remains explicitly disclosed. The consolidated ledger includes source record IDs and supporting references; elimination stages distinguish amounts posted to the closing ledger from acquisition-date references.
 
 ## Accounting Limitations
 
@@ -168,6 +168,8 @@ The consolidated trial balance retains an unresolved difference of GBP 1,107,945
 
 
 - [Additional ChatGPT review and final corrections](https://chatgpt.com/share/6b277614-85cc-83ec-b2c9-981849e2e5bc)
+
+A complete shared link/export of the 22 December submission-hardening conversation must also be added before submitting.
 
 ### GitHub Copilot
 

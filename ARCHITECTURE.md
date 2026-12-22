@@ -4,16 +4,20 @@
 
 This prototype validates entity trial balances and produces a traceable partial
 consolidation for the supplied FY2024 bundle. It does not execute live posting
-or finalise unsupported group equity, NCI, FX or historical UK eliminations.
+or finalise unsupported group equity, FX or historical UK eliminations. Supported India NCI is calculated independently.
 
 ## Data flow
 
 1. `ingestion.py` strictly checks CSV/JSON schemas and parses monetary values
-   as `Decimal`.
+   as `Decimal`. CSV record widths and physical source lines are validated;
+   malformed or duplicate-key JSON is rejected. The supplied policy version is
+   verified using a whitespace-normalized fingerprint; changed policies require
+   deterministic implementation and review, not model interpretation.
 2. Source file, row, local account code and original values are retained in
    immutable `LedgerRecord` objects.
 3. `validation.py` checks trial balances, India monthly P&L reconciliation,
-   mapping completeness and subledger controls.
+   mapping completeness and subledger controls; reserved account roles, entity
+   fiscal years, FX quote conventions, and source acquisition accounts are checked.
 4. `journals.py` assigns post/reject/hold dispositions and atomically creates
    an adjusted ledger. Rejected/held entries do not affect balances.
 5. `fx.py` derives cross-rates only from supplied rates of the same type.
@@ -36,6 +40,10 @@ rows retain all supporting source rows, not just the first invoice in a group.
 
 Acquisition evidence is read from `acquisition_note.md`, including
 consideration, ownership, share capital, reserves and pre-acquisition profit.
+Consideration and adjusted parent investment reconcile in total; the actual
+carrying amount is fully eliminated with its journal source references. India
+share capital and reserves reconcile individually. Unsupported bargain purchases
+and contradictory acquisition evidence block output.
 Closing India net assets are independently calculated from adjusted assets less
 liabilities. They are reconciled to completion net assets plus monthly H2 profit
 and accepted H2 P&L journals. A mismatch blocks financial publication rather
@@ -61,7 +69,7 @@ totals and pre-acquisition profit must reconcile. Mapping corrections require
 unambiguous source evidence. A clearly incompatible or missing mapping blocks
 publication. Master ownership/date must agree with the acquisition note; the
 current acquisition period is supported only by the supplied July–December inputs
-and rates. Required FX rates must be positive, unique, present and match the supplied FY2024 rate periods. The optional SGD closing rate is still handled separately. US/USD, UK/GBP and India/INR are the supported entity scope; the UK must be wholly owned and acquired before FY2024. Prior-year group equity requires all four opening accounts dated 31 December 2023. Unsupported structures are blocked rather than silently consolidated. Intercompany counterparties, invoice
+and rates. Required FX rates must be positive, unique, present and match the supplied FY2024 rate periods. Where a direct GBP quote and the same-period GBP/USD × USD/local cross are both present, the direct quote must match the cross rounded to the direct quote's stated precision; otherwise reporting blocks with references to all three rates. Direct quotes still take precedence when consistent. The optional SGD closing rate is still handled separately. US/USD, UK/GBP and India/INR are the supported entity scope; the UK must be wholly owned and acquired before FY2024. Prior-year group equity requires all four opening accounts dated 31 December 2023. Unsupported structures are blocked rather than silently consolidated. Intercompany counterparties, invoice
 details and recorded balances must reconcile before elimination.
 
 Parent share-capital and direct retained-earnings movements are tracked from
@@ -134,7 +142,8 @@ The suite reports but does not guess:
 ## Reproducibility
 
 The pipeline uses `Decimal`, explicit signs and final rounding. Source files are
-read-only. No database or framework is required. Offline execution works without
+read-only; output paths within the input directory are refused, and blocked-run
+issue files are replaced atomically instead of writing through existing links. No database or framework is required. Offline execution works without
 an API key. Outputs are regenerated from the same ledger and can be rerun with
 the same inputs for byte-comparable financial data.
 
@@ -155,3 +164,22 @@ The workflow would be:
 The LLM cannot modify financial amounts, authorize journals or override failed validation checks. Human approvals and corrected evidence would be recorded in a persistent audit trail.
 
 This topology keeps financial accountability clear and avoids unnecessary coordination between multiple autonomous agents. The current prototype implements the deterministic pipeline and optional advisory review; persistent approval workflows are proposed future capabilities.
+
+
+### Follow-up scope hardening
+
+External revenue is determined from the group chart (Revenue/PL, excluding
+the known internal 4200 code). New externally classified accounts are included
+in US and UK full-period amounts, India H2 amounts, posted journals, statement
+presentation and independent reconciliation. Explicit internal/related-party
+account labels and otherwise unsupported intercompany monthly activity block.
+The chart does not contain a separate external flag; authoritative account
+metadata is required rather than guessing the economic identity of mislabeled
+accounts. No AI call is involved in this classification.
+
+Foreign-currency nominal and carrying amounts must not disagree on whether a
+balance is zero. A genuine zero/zero pair is valid. The supported acquisition
+note parser recognizes the supplied book-value evidence and rejects extra
+unreviewed valuation facts, even when the original no-adjustments sentence
+is present. A different fair-value scenario requires separately reviewed
+valuation and accounting evidence before financial publication.

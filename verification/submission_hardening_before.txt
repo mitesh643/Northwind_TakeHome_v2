@@ -1,0 +1,205 @@
+FFFFFFFF.FFFFFFFFFFFFFFFF.FFFF                                           [100%]
+=================================== FAILURES ===================================
+_ test_uninterpretable_input_never_publishes[group_policies.md-statements in GBP-statements in USD] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[map_in.csv-IN-AR,Sundry debtors,1200-IN-AR,Sundry debtors,1200,unexpected] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+___ test_uninterpretable_input_never_publishes[tb_in.csv-FY25 YTD-FY26 YTD] ____
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[entities.csv-2024-07-01,31-Mar-2024-07-01,31-Dec] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[entities.csv-USD,,,31-Dec-USD,80,,31-Dec] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[fx_rates.csv-1.2780,FY2024,USD per 1 GBP-1.2780,FY2024,GBP per 1 USD] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[acquisition_note.md-250,000,000 |-250,000,000.99 |] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[acquisition_note.md-No fair value adjustments.-Fair value adjustments of INR 10,000,000 are required.] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_ test_uninterpretable_input_never_publishes[group_coa.csv-4100,Revenue,Revenue,PL-4100,Revenue,Expense,PL] _
+tests/test_submission_hardening.py:58: in test_uninterpretable_input_never_publishes
+    blocked(copied, tmp_path / "out", filename)
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+__________________________ test_policy_file_required ___________________________
+tests/test_submission_hardening.py:62: in test_policy_file_required
+    blocked(copied, tmp_path / "out", "group_policies.md")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+___________________________ test_duplicate_json_key ____________________________
+tests/test_submission_hardening.py:66: in test_duplicate_json_key
+    blocked(copied, tmp_path / "out", "adjustments.json")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_______________ test_negative_india_magnitude_even_when_balanced _______________
+tests/test_submission_hardening.py:71: in test_negative_india_magnitude_even_when_balanced
+    blocked(copied, tmp_path / "out", "tb_in.csv")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_____________ test_adjusted_parent_investment_reconciles_in_total ______________
+tests/test_submission_hardening.py:85: in test_adjusted_parent_investment_reconciles_in_total
+    blocked(copied, tmp_path / "out", "adjustments.json")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+__________________ test_india_equity_components_not_just_sum ___________________
+tests/test_submission_hardening.py:90: in test_india_equity_components_not_just_sum
+    blocked(copied, tmp_path / "out", "tb_in.csv")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+____________________ test_unsupported_intercompany_activity ____________________
+tests/test_submission_hardening.py:96: in test_unsupported_intercompany_activity
+    blocked(copied, tmp_path / "out", "adjustments.json")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+___________________ test_output_cannot_be_inside_source_data ___________________
+tests/test_submission_hardening.py:100: in test_output_cannot_be_inside_source_data
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+________________________ test_physical_csv_row_lineage _________________________
+tests/test_submission_hardening.py:108: in test_physical_csv_row_lineage
+    assert [n for n, _ in _csv_rows(copied, "map_in.csv")] == [3, 5]
+E   assert [2, 3] == [3, 5]
+E     
+E     At index 0 diff: 2 != 3
+E     Use -v to get more diff
+_____________ test_csv_half_up_matches_report_rounding[1.005-1.01] _____________
+tests/test_submission_hardening.py:117: in test_csv_half_up_matches_report_rounding
+    assert next(csv.DictReader(f))["gbp_amount"] == expected
+E   AssertionError: assert '1.00' == '1.01'
+E     
+E     - 1.01
+E     ?    ^
+E     + 1.00
+E     ?    ^
+____________ test_csv_half_up_matches_report_rounding[-1.005--1.01] ____________
+tests/test_submission_hardening.py:117: in test_csv_half_up_matches_report_rounding
+    assert next(csv.DictReader(f))["gbp_amount"] == expected
+E   AssertionError: assert '-1.00' == '-1.01'
+E     
+E     - -1.01
+E     ?     ^
+E     + -1.00
+E     ?     ^
+__________________ test_equity_uses_actual_direct_fx_lineage ___________________
+tests/test_submission_hardening.py:131: in test_equity_uses_actual_direct_fx_lineage
+    assert f"data/fx_rates.csv:{direct_line}" in movements[name]["source_refs"]
+E   AssertionError: assert 'data/fx_rates.csv:14' in ['data/acquisition_note.md#India acquisition evidence', 'data/acquisition_note.md:3', 'data/acquisition_note.md:4', 'data/acquisition_note.md:5', 'data/acquisition_note.md:11', 'data/acquisition_note.md:12', ...]
+______________ test_blocked_issue_write_does_not_follow_hard_link ______________
+tests/test_submission_hardening.py:142: in test_blocked_issue_write_does_not_follow_hard_link
+    blocked(copied, out, "tb_in.csv")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+___________________ test_output_link_into_source_is_refused ____________________
+tests/test_submission_hardening.py:152: in test_output_link_into_source_is_refused
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_________________ test_journal_memo_type_rejected_with_source __________________
+tests/test_submission_hardening.py:161: in test_journal_memo_type_rejected_with_source
+    blocked(copied, tmp_path / "out", "adjustments.json")
+tests/test_submission_hardening.py:40: in blocked
+    assert any(filename in issue["source"] and issue["system_action"] == "blocked"
+E   AssertionError: [{'amount': None, 'classification': 'pipeline_failure', 'currency': None, 'issue_id': 'PHASE3-RUN-FAILED', ...}]
+E   assert False
+E    +  where False = any(<generator object blocked.<locals>.<genexpr> at 0x7fda0e5450e0>)
+__________________ test_truncated_csv_row_has_physical_source __________________
+tests/test_submission_hardening.py:167: in test_truncated_csv_row_has_physical_source
+    assert "map_in.csv:3" in json.loads((out / "issues.json").read_text())[0]["source"]
+E   AssertionError: assert 'map_in.csv:3' in 'data/adjustments.json#JE-016'
+____________ test_json_output_does_not_silently_lose_reported_cents ____________
+tests/test_submission_hardening.py:176: in test_json_output_does_not_silently_lose_reported_cents
+    with pytest.raises(ValueError):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+____ test_supported_correcting_investment_journal_eliminates_adjusted_total ____
+tests/test_submission_hardening.py:183: in test_supported_correcting_investment_journal_eliminates_adjusted_total
+    result = run_phase3(copied, tmp_path / "out")
+nwg_consolidation/pipeline.py:326: in run_phase3
+    result = _generate_phase3(data_dir, stage)
+nwg_consolidation/pipeline.py:242: in _generate_phase3
+    _block_on_checks(phase2.checks, (*phase1.issues, *phase2.issues), phase1.journal_decisions, phase1.bundle)
+nwg_consolidation/pipeline.py:76: in _block_on_checks
+    raise BlockedRun("; ".join(check.name for check in failures), diagnostic, decisions, bundle)
+E   nwg_consolidation.pipeline.BlockedRun: india_acquisition_consideration
+___________ test_bargain_purchase_requires_separate_policy_evidence ____________
+tests/test_submission_hardening.py:195: in test_bargain_purchase_requires_separate_policy_evidence
+    blocked(copied, tmp_path / "out", "acquisition_note.md")
+tests/test_submission_hardening.py:36: in blocked
+    with pytest.raises(BlockedRun):
+E   Failed: DID NOT RAISE <class 'nwg_consolidation.pipeline.BlockedRun'>
+_____________ test_missing_investment_source_blocks_with_evidence ______________
+tests/test_submission_hardening.py:202: in test_missing_investment_source_blocks_with_evidence
+    blocked(copied, tmp_path / "out", "tb_us.csv")
+tests/test_submission_hardening.py:40: in blocked
+    assert any(filename in issue["source"] and issue["system_action"] == "blocked"
+E   AssertionError: [{'amount': None, 'classification': 'pipeline_failure', 'currency': None, 'issue_id': 'PHASE3-RUN-FAILED', ...}]
+E   assert False
+E    +  where False = any(<generator object blocked.<locals>.<genexpr> at 0x7fda0e51d1c0>)
+=========================== short test summary info ============================
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[group_policies.md-statements in GBP-statements in USD]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[map_in.csv-IN-AR,Sundry debtors,1200-IN-AR,Sundry debtors,1200,unexpected]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[tb_in.csv-FY25 YTD-FY26 YTD]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[entities.csv-2024-07-01,31-Mar-2024-07-01,31-Dec]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[entities.csv-USD,,,31-Dec-USD,80,,31-Dec]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[fx_rates.csv-1.2780,FY2024,USD per 1 GBP-1.2780,FY2024,GBP per 1 USD]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[acquisition_note.md-250,000,000 |-250,000,000.99 |]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[acquisition_note.md-No fair value adjustments.-Fair value adjustments of INR 10,000,000 are required.]
+FAILED tests/test_submission_hardening.py::test_uninterpretable_input_never_publishes[group_coa.csv-4100,Revenue,Revenue,PL-4100,Revenue,Expense,PL]
+FAILED tests/test_submission_hardening.py::test_policy_file_required - Failed...
+FAILED tests/test_submission_hardening.py::test_duplicate_json_key - Failed: ...
+FAILED tests/test_submission_hardening.py::test_negative_india_magnitude_even_when_balanced
+FAILED tests/test_submission_hardening.py::test_adjusted_parent_investment_reconciles_in_total
+FAILED tests/test_submission_hardening.py::test_india_equity_components_not_just_sum
+FAILED tests/test_submission_hardening.py::test_unsupported_intercompany_activity
+FAILED tests/test_submission_hardening.py::test_output_cannot_be_inside_source_data
+FAILED tests/test_submission_hardening.py::test_physical_csv_row_lineage - as...
+FAILED tests/test_submission_hardening.py::test_csv_half_up_matches_report_rounding[1.005-1.01]
+FAILED tests/test_submission_hardening.py::test_csv_half_up_matches_report_rounding[-1.005--1.01]
+FAILED tests/test_submission_hardening.py::test_equity_uses_actual_direct_fx_lineage
+FAILED tests/test_submission_hardening.py::test_blocked_issue_write_does_not_follow_hard_link
+FAILED tests/test_submission_hardening.py::test_output_link_into_source_is_refused
+FAILED tests/test_submission_hardening.py::test_journal_memo_type_rejected_with_source
+FAILED tests/test_submission_hardening.py::test_truncated_csv_row_has_physical_source
+FAILED tests/test_submission_hardening.py::test_json_output_does_not_silently_lose_reported_cents
+FAILED tests/test_submission_hardening.py::test_supported_correcting_investment_journal_eliminates_adjusted_total
+FAILED tests/test_submission_hardening.py::test_bargain_purchase_requires_separate_policy_evidence
+FAILED tests/test_submission_hardening.py::test_missing_investment_source_blocks_with_evidence
+28 failed, 2 passed in 0.61s

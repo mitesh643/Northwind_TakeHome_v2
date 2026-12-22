@@ -14,6 +14,7 @@ from nwg_consolidation.models import (
     ValidationCheck,
 )
 from nwg_consolidation.uk_history import review_uk_history
+from nwg_consolidation.revenue import external_revenue_codes, has_internal_revenue_label
 
 
 def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
@@ -21,6 +22,8 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     issues: list[Issue] = []
     checks: list[ValidationCheck] = []
     journals_by_id = {journal.journal_id: journal for journal in bundle.journals}
+    external_codes = external_revenue_codes(bundle.group_accounts)
+    external_code_set = set(external_codes)
 
     def ledger_sources(record, rate_type):
         mapping = bundle.mappings.get(record.entity_id, {}).get(record.account_code)
@@ -37,6 +40,28 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         if group_code is None:
             continue
         account = bundle.group_accounts[group_code]
+        # Only the US-reporter/UK-counterparty reconciliation is implemented.
+        # Detect other active intercompany roles rather than publish uneliminated balances.
+        ic_roles = {"US": {"1250", "4200"}, "UK": {"2150", "6300"}, "IN": set()}
+        mapping = bundle.mappings.get(record.entity_id, {}).get(record.account_code)
+        unsupported_revenue = (
+            account.account_type == "Revenue"
+            and group_code != "4200"
+            and (group_code not in external_code_set or has_internal_revenue_label(
+                record.account_name, mapping.local_name if mapping else ""
+            ))
+        )
+        if record.balance and ((group_code in {"1250", "2150", "4200", "6300"}
+                                 and group_code not in ic_roles[record.entity_id])
+                                or unsupported_revenue):
+            issue = Issue(
+                issue_id=f"UNSUPPORTED-ACCOUNT-ACTIVITY-{record.entity_id}-{record.account_code}-{record.source.row}-{record.journal_id}-{record.journal_line}",
+                classification="unsupported_account_activity",
+                message=f"{record.entity_id} account {group_code} requires unsupported intercompany or revenue classification evidence",
+                source=record.source, amount=record.balance, currency=record.currency, blocking=True,
+            )
+            issues.append(issue)
+            checks.append(ValidationCheck(name=issue.issue_id, passed=False, details=issue.message, blocking=True))
         if record.entity_id == "IN" and account.statement == "PL":
             continue
         if (
@@ -219,10 +244,29 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         and h2_start <= journal.journal_date <= h2_end
     }
     for monthly in bundle.monthly_amounts:
-        if not "2024-07" <= monthly.month <= "2024-12":
-            continue
         mapping = bundle.mappings["IN"][monthly.ledger_code]
         account = bundle.group_accounts[mapping.group_code]
+        # Monthly activity can be nonzero even if the April–December TB
+        # balance nets to zero. Do not let that hide unsupported internal
+        # revenue in acquisition evidence or the post-acquisition P&L.
+        if monthly.balance and (
+            mapping.group_code == "6300" or (
+                account.account_type == "Revenue" and (
+                    mapping.group_code not in external_code_set
+                    or has_internal_revenue_label(mapping.local_name)
+                )
+            )
+        ):
+            issue = Issue(
+                issue_id=f"UNSUPPORTED-MONTHLY-ACTIVITY-{monthly.source.row}",
+                classification="unsupported_account_activity",
+                message=f"India monthly account {mapping.group_code} requires unsupported intercompany or revenue classification evidence",
+                source=monthly.source, amount=monthly.balance, currency="INR", blocking=True,
+            )
+            issues.append(issue)
+            checks.append(ValidationCheck(name=issue.issue_id, passed=False, details=issue.message, blocking=True))
+        if not "2024-07" <= monthly.month <= "2024-12":
+            continue
         if account.statement != "PL":
             raise ValueError(
                 f"India monthly account {monthly.ledger_code} is not a P&L account"
@@ -652,17 +696,20 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         record for record in phase1_adjusted_ledger
         if record.entity_id == "IN" and record.account_code == "IN-RE"
     )
-    us_india_investment = next(
+    us_india_investments = tuple(
         record for record in phase1_adjusted_ledger
         if record.entity_id == "US" and record.account_code == "1610"
     )
+    us_india_investment = us_india_investments[0]
+    us_india_investment_balance = sum((r.balance for r in us_india_investments), Decimal(0))
+    us_india_investment_sources = tuple(r.source for r in us_india_investments)
     acquisition_support = (
         acquisition_source,
         *evidence["source_refs"],
         *((bundle.entities["IN"].source,) if bundle.entities["IN"].source else ()),
         india_share_capital.source,
         india_reserves.source,
-        us_india_investment.source,
+        *us_india_investment_sources,
         *gbp_rate_sources(bundle, "INR", "spot"),
         *gbp_rate_sources(bundle, "INR", "closing"),
         *(rate.source for rate in bundle.fx_rates if
@@ -770,15 +817,15 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
                 account_name="Investments in subsidiaries - India",
                 statement="BS",
                 local_currency="USD",
-                local_amount=-us_india_investment.balance,
-                gbp_amount=-us_india_investment.balance / closing_gbp_usd,
+                local_amount=-us_india_investment_balance,
+                gbp_amount=-us_india_investment_balance / closing_gbp_usd,
                 rate=closing_gbp_usd,
                 rate_type="closing elimination",
                 source=us_india_investment.source,
                 adjustment="India acquisition investment elimination",
                 supporting_sources=(
                     acquisition_source,
-                    us_india_investment.source, *evidence["source_refs"],
+                    *us_india_investment_sources, *evidence["source_refs"],
                     *gbp_rate_sources(bundle, "USD", "closing"), *gbp_rate_sources(bundle, "INR", "spot"),
                 ),
             ),
@@ -848,13 +895,13 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         ValidationCheck(
             name="india_investment_elimination",
             passed=(
-                us_india_investment.balance / closing_gbp_usd
-                + investment_elimination.gbp_amount
-                == 0
+                computed_gbp_equal(sum(
+                    (r.gbp_amount for r in records if r.group_account == "1610"), Decimal(0)
+                ))
             ),
             details=(
                 "US account 1610 is eliminated at its translated closing "
-                f"carrying amount {us_india_investment.balance / closing_gbp_usd} GBP"
+                f"carrying amount {us_india_investment_balance / closing_gbp_usd} GBP"
             ),
             blocking=True,
         )
@@ -892,7 +939,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
 
     source_external_revenue = Decimal(0)
     for record in phase1_adjusted_ledger:
-        if record.entity_id == "IN" or record.group_code != "4100":
+        if record.entity_id == "IN" or record.group_code not in external_code_set:
             continue
         if record.entity_id == "UK":
             source_external_revenue += record.balance
@@ -908,7 +955,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
     for monthly in bundle.monthly_amounts:
         if (
             monthly.ledger_code in bundle.mappings["IN"]
-            and bundle.mappings["IN"][monthly.ledger_code].group_code == "4100"
+            and bundle.mappings["IN"][monthly.ledger_code].group_code in external_code_set
             and "2024-07" <= monthly.month <= "2024-12"
         ):
             translated = translate_local_to_gbp(
@@ -923,7 +970,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         if (
             record.entity_id != "IN"
             or record.journal_id not in india_h2_journal_ids
-            or record.group_code != "4100"
+            or record.group_code not in external_code_set
         ):
             continue
         translated = translate_local_to_gbp(
@@ -938,7 +985,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         (
             record.gbp_amount
             for record in records
-            if record.statement == "PL" and record.group_account == "4100"
+            if record.statement == "PL" and record.group_account in external_code_set
         ),
         Decimal(0),
     )
@@ -955,7 +1002,7 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
             name="external_revenue_reconciles_to_ledger",
             passed=computed_gbp_equal(source_external_revenue, consolidated_external_revenue),
             details=(
-                f"source-derived external revenue account 4100 "
+                f"source-derived external revenue {'account' if len(external_codes) == 1 else 'accounts'} {', '.join(external_codes)} "
                 f"{-source_external_revenue} GBP; consolidated ledger "
                 f"{-consolidated_external_revenue} GBP; unresolved internal "
                 f"income account 4200 remains {-unresolved_internal_income} GBP "
@@ -1035,4 +1082,5 @@ def consolidate_phase2(bundle, phase1_adjusted_ledger) -> Phase2Result:
         intercompany=intercompany,
         issues=tuple(issues),
         checks=tuple(checks),
+        external_revenue_codes=external_codes,
     )

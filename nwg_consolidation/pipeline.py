@@ -95,7 +95,9 @@ def run_phase1(data_dir: Path) -> Phase1Result:
         filename = Path(exc.filename).name if isinstance(exc, OSError) and exc.filename else None
         match = re.search(r"([A-Za-z_]+\.(?:csv|json|md))", str(exc))
         filename = filename or (match.group(1) if match else None)
-        source = SourceRef(f"data/{filename}" if filename else "data", record_id="input loading")
+        row_match = re.search(r"\.(?:csv|json|md) row (\d+)", str(exc))
+        source = SourceRef(f"data/{filename}" if filename else "data",
+                           row=int(row_match.group(1)) if row_match else None, record_id="input loading")
         issue = Issue("INPUT-LOAD-FAILED", "input_load_failure", str(exc), source, blocking=True)
         raise BlockedRun(str(exc), (issue,)) from exc
     validation_issues, checks = validate_bundle(bundle)
@@ -310,6 +312,21 @@ def _advisory_review(output_dir, bundle, issues, *, live_llm=False, live_llm_con
     return recommendations, advisories
 
 
+def _ensure_safe_output(data_dir: Path, output_dir: Path) -> None:
+    data = data_dir.resolve()
+    output = output_dir.resolve()
+    if output == data or data in output.parents:
+        raise BlockedRun("Output directory cannot be inside the original input directory")
+    # Block links into inputs (including sidecar directory) before writing or
+    # clearing any reports. Explicit output paths may point to a separate folder.
+    for name in ("issues.json", "consolidated_tb.csv", "balance_sheet.json",
+                 "profit_and_loss.json", "changes_in_equity.json", "eliminations.csv",
+                 "control_figures_mp.json", "transcripts", "transcripts/phase3_agent.json"):
+        target = (output / name).resolve()
+        if target == data or data in target.parents:
+            raise BlockedRun("Output path resolves inside the original input directory")
+
+
 def run_phase3(
     data_dir: Path,
     output_dir: Path,
@@ -318,6 +335,7 @@ def run_phase3(
     live_llm_config=None,
 ) -> dict:
     """Stage a complete run before publication; on failure retain only issues."""
+    _ensure_safe_output(data_dir, output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     try:
         # Stage on the same filesystem so publication can use file replacement.
@@ -384,6 +402,11 @@ def main() -> int:
     args = parser.parse_args()
 
     phase3_result = None
+    try:
+        _ensure_safe_output(args.data, args.output)
+    except BlockedRun as exc:
+        print(f"BLOCKED: {exc}")
+        return 1
     try:
         if args.phase == "phase3":
             phase3_result = run_phase3(

@@ -12,7 +12,10 @@ def q(a):return a.quantize(D('.01'), rounding=ROUND_HALF_UP)
 def printq(key,val):print(f'{key}: {q(val)}')
 rates={(r['base_currency'],r['quote_currency'],r['rate_type']):D(r['rate']) for r in read('fx_rates.csv')}
 usdavg=rates['GBP','USD','average']; usdclose=rates['GBP','USD','closing']
-inrclose=usdclose*rates['USD','INR','closing']; inrh2=rates['GBP','USD','h2_average']*rates['USD','INR','h2_average']; inrspot=rates['GBP','USD','spot']*rates['USD','INR','spot']
+def inr_rate(kind):
+    direct=rates.get(('GBP','INR',kind))
+    return direct if direct is not None else rates['GBP','USD',kind]*rates['USD','INR',kind]
+inrclose=inr_rate('closing'); inrh2=inr_rate('h2_average'); inrspot=inr_rate('spot')
 print('FX INR per GBP spot, H2, close:',inrspot,inrh2,inrclose)
 coa={r['account_code']:r for r in read('group_coa.csv')}
 maps={'UK':{r['local_code']:r['group_code'] for r in read('map_uk.csv')},'IN':{r['local_code']:r['group_code'] for r in read('map_in.csv')}}
@@ -45,7 +48,12 @@ for e in ('US','UK'):
         if stmt(e,c)=='PL':pl[e][code(e,c)]+=a
 for c,m,a in monthly:
     if '2024-07'<=m<='2024-12':pl['IN'][code('IN',c)]+=a
-h2raw=-total(pl['IN'].values()); h2rev=-pl['IN']['4100']
+# The independently checked successful bundle uses chart-defined external
+# revenue accounts; the supported intercompany account 4200 is excluded.
+external_codes={c for c,r in coa.items() if r['account_type']=='Revenue' and c!='4200'}
+def external_revenue(e):
+    return -total(pl[e][c] for c in external_codes if c in pl[e])
+h2raw=-total(pl['IN'].values()); h2rev=external_revenue('IN')
 for c,a in jrows['IN']:
     if stmt('IN',c)=='PL':pl['IN'][code('IN',c)]+=a
 h2profit=-total(pl['IN'].values())
@@ -67,10 +75,10 @@ owner=D(re.search(r"Interest acquired:.*?(\d+(?:\.\d+)?)%",note).group(1))/100
 nci=1-owner
 assert na==completion+h2profit
 goodwill=consideration-completion*(1-nci)
-grouprev=-pl['US']['4100']/usdavg-pl['UK']['4100']-pl['IN']['4100']/inrh2
-printq('US revenue',-pl['US']['4100']/usdavg)
-printq('UK revenue',-pl['UK']['4100'])
-printq('India revenue',-pl['IN']['4100']/inrh2)
+grouprev=external_revenue('US')/usdavg+external_revenue('UK')+external_revenue('IN')/inrh2
+printq('US revenue',external_revenue('US')/usdavg)
+printq('UK revenue',external_revenue('UK'))
+printq('India revenue',external_revenue('IN')/inrh2)
 printq('Group external revenue',grouprev)
 printq('NCI share of profit',h2profit*nci/inrh2)
 printq('NCI at completion',completion*nci/inrspot)

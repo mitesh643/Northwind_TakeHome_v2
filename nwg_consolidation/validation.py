@@ -4,7 +4,7 @@ import hashlib
 from collections import defaultdict
 from datetime import date
 from nwg_consolidation.fx import get_direct_rate, get_gbp_cross_rate
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from nwg_consolidation.models import (
     InputBundle,
@@ -117,6 +117,47 @@ def _expected_group_code(bundle: InputBundle, name: str) -> str | None:
 def _validate_mapping_and_ledger(
     bundle: InputBundle, issues: list[Issue]
 ) -> None:
+    # Reserved accounts drive explicit accounting algorithms. Their meaning and
+    # normal balance cannot be changed simply by relabeling the chart.
+    reserved_roles = {
+        '1100': ('Asset', 'Debit'),
+        '1200': ('Asset', 'Debit'),
+        '1250': ('Asset', 'Debit'),
+        '1300': ('Asset', 'Debit'),
+        '1400': ('Asset', 'Debit'),
+        '1500': ('Asset', 'Debit'),
+        '1510': ('Asset', 'Credit'),
+        '1600': ('Asset', 'Debit'),
+        '1610': ('Asset', 'Debit'),
+        '1700': ('Asset', 'Debit'),
+        '2100': ('Liability', 'Credit'),
+        '2150': ('Liability', 'Credit'),
+        '2200': ('Liability', 'Credit'),
+        '2300': ('Liability', 'Credit'),
+        '2400': ('Liability', 'Credit'),
+        '2500': ('Liability', 'Credit'),
+        '3100': ('Equity', 'Credit'),
+        '3200': ('Equity', 'Credit'),
+        '3300': ('Equity', 'Credit'),
+        '3400': ('Equity', 'Credit'),
+        '4100': ('Revenue', 'Credit'),
+        '4200': ('Revenue', 'Credit'),
+        '5100': ('Expense', 'Debit'),
+        '6100': ('Expense', 'Debit'),
+        '6200': ('Expense', 'Debit'),
+        '6300': ('Expense', 'Debit'),
+        '6400': ('Expense', 'Debit'),
+        '6500': ('Expense', 'Debit'),
+        '7100': ('Expense', 'Debit'),
+        '7300': ('Expense', 'Debit'),
+        '8100': ('Expense', 'Debit'),
+    }
+    for code, role in reserved_roles.items():
+        account = bundle.group_accounts.get(code)
+        if account is None or (account.account_type, account.normal_balance) != role:
+            issues.append(_issue("reserved_group_account_conflict",
+                f"Group account {code} must have the supported type and normal balance {role}",
+                SourceRef("data/group_coa.csv", record_id=code), blocking=True))
     for account in bundle.group_accounts.values():
         expected_statement = {"Asset": "BS", "Liability": "BS", "Equity": "BS", "Revenue": "PL", "Expense": "PL"}.get(account.account_type)
         if expected_statement != account.statement or (account.account_type == "Equity" and account.account_code not in {"3100", "3200", "3300", "3400"}):
@@ -415,11 +456,26 @@ def _validate_supported_structure(bundle: InputBundle, issues: list[Issue]) -> N
             issues.append(_issue("unsupported_entity_currency",
                 f"{entity_id} uses {entity.functional_currency}/{entity.tb_file}; expected {expected[entity_id]} for this prototype",
                 source, blocking=True))
+        if entity.financial_year_end != ("31-Mar" if entity_id == "IN" else "31-Dec") or (
+            entity_id == "US" and (entity.ownership_pct is not None or entity.acquisition_date is not None)
+        ):
+            issues.append(_issue("unsupported_entity_period_or_parent",
+                f"{entity_id} financial year end or parent ownership/acquisition fields conflict with the supported scope",
+                source, blocking=True))
         if entity_id == "UK" and (entity.ownership_pct != 100 or
                 entity.acquisition_date is None or entity.acquisition_date >= date(2024, 1, 1)):
             issues.append(_issue("unsupported_uk_ownership_or_period",
                 "UK must be wholly owned and acquired before FY2024; changed or missing ownership/acquisition evidence requires a different consolidation scope",
                 source, blocking=True))
+    # Required source records are referenced by the acquisition and historical
+    # elimination algorithms. Missing evidence is a named blocker, not StopIteration.
+    for entity, code, group_code in (("US", "1600", "1600"), ("US", "1610", "1610"),
+                                      ("IN", "IN-SC", "3100"), ("IN", "IN-RE", "3200")):
+        if not any(r.entity_id == entity and r.account_code == code and r.group_code == group_code
+                   for r in bundle.ledger):
+            issues.append(_issue("required_acquisition_account_missing",
+                f"Required source account {entity}/{code} mapped to {group_code} is absent",
+                SourceRef(f"data/tb_{entity.lower()}.csv", record_id=code), blocking=True))
     required = {"3100", "3200", "3300", "3400"}
     opening = {r.group_account: r for r in bundle.prior_year_group}
     for code in sorted(required - set(opening)):
@@ -460,8 +516,10 @@ def _validate_uk_transaction_amounts(bundle: InputBundle, issues: list[Issue]) -
             continue
         try:
             amount = Decimal(values.get("txn_amount", ""))
-            if not amount.is_finite() or (amount != 0 and record.balance != 0 and
-                    (amount > 0) != (record.balance > 0)):
+            if (not amount.is_finite()
+                    or (amount == 0) != (record.balance == 0)
+                    or (amount != 0 and record.balance != 0 and
+                        (amount > 0) != (record.balance > 0))):
                 raise InvalidOperation
         except (InvalidOperation, ValueError):
             issues.append(_issue("invalid_transaction_amount",
@@ -477,6 +535,13 @@ def _validate_acquisition_and_rates(bundle: InputBundle, issues: list[Issue]) ->
     ownership = evidence["ownership_pct"]
     component_sum = evidence["completion_net_assets_inr"]
     reported_total = evidence["completion_net_assets_reported_inr"]
+    if evidence["consideration_inr"] <= 0 or evidence["share_capital_inr"] <= 0 or (
+        evidence["consideration_inr"] < component_sum * ownership / Decimal("100")
+    ):
+        issues.append(_issue("unsupported_acquisition_consideration",
+            "Nonpositive consideration/share capital or a bargain purchase requires a separate supported accounting treatment",
+            SourceRef("data/acquisition_note.md", record_id="consideration"), blocking=True,
+            supporting_sources=note_sources))
     if reported_total != component_sum:
         issues.append(_issue("acquisition_net_assets_total_conflict",
             f"Completion note states {reported_total} INR but component sum is {component_sum} INR",
@@ -510,6 +575,10 @@ def _validate_acquisition_and_rates(bundle: InputBundle, issues: list[Issue]) ->
             issues.append(_issue("invalid_fx_rate",
                 f"Duplicate or nonpositive FX rate for {key}", rate.source, blocking=True))
         seen.add(key)
+        if rate.convention.strip() != f"{rate.quote_currency} per 1 {rate.base_currency}":
+            issues.append(_issue("invalid_fx_convention",
+                f"{key} convention {rate.convention!r} contradicts its currency pair",
+                rate.source, blocking=True))
         expected_period = {
             "opening": "2023-12-31", "average": "FY2024",
             "h2_average": "2024-07-01 to 2024-12-31",
@@ -519,6 +588,34 @@ def _validate_acquisition_and_rates(bundle: InputBundle, issues: list[Issue]) ->
             issues.append(_issue("invalid_fx_period",
                 f"{key} has period {rate.as_of!r}; required {expected_period!r}",
                 rate.source, blocking=True))
+    # Direct GBP quotes take precedence only after checking that a redundant
+    # same-period GBP/USD × USD/local path agrees at the direct quote's stated
+    # decimal precision. This permits ordinary quote rounding, not material
+    # contradictions. Preserve both legs as evidence when a conflict blocks.
+    quotes = {(r.base_currency, r.quote_currency, r.rate_type): r for r in bundle.fx_rates}
+    for direct in bundle.fx_rates:
+        if direct.base_currency != "GBP" or direct.quote_currency in {"GBP", "USD"}:
+            continue
+        left = quotes.get(("GBP", "USD", direct.rate_type))
+        right = quotes.get(("USD", direct.quote_currency, direct.rate_type))
+        if left is None or right is None or min(direct.rate, left.rate, right.rate) <= 0:
+            continue
+        if left.as_of != direct.as_of or right.as_of != direct.as_of:
+            continue  # Known periods are independently validated above.
+        cross = left.rate * right.rate
+        precision = Decimal(1).scaleb(direct.rate.as_tuple().exponent)
+        try:
+            consistent = cross.quantize(precision, rounding=ROUND_HALF_UP) == direct.rate
+        except InvalidOperation:
+            consistent = False
+        if not consistent:
+            issues.append(_issue(
+                "fx_rate_conflict",
+                f"GBP/{direct.quote_currency} {direct.rate_type}: direct quote {direct.rate} "
+                f"conflicts with GBP/USD {left.rate} × USD/{direct.quote_currency} {right.rate} "
+                f"= {cross} at the direct quote's stated precision; resolve source rates before reporting",
+                direct.source, blocking=True, supporting_sources=(left.source, right.source),
+            ))
     for currency, rate_type in (("USD", "average"), ("USD", "closing"),
                                 ("INR", "spot"), ("INR", "h2_average"), ("INR", "closing")):
         rate = get_gbp_cross_rate(bundle, currency, rate_type)

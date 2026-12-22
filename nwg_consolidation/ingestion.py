@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -108,17 +109,45 @@ def _decimal(value: str, *, field: str, source: SourceRef) -> Decimal:
 def _csv_rows(data_dir: Path, filename: str) -> list[tuple[int, dict[str, str]]]:
     path = data_dir / filename
     expected = _CSV_SCHEMAS[filename]
+    rows = []
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if tuple(reader.fieldnames or ()) != expected:
-            raise InputDataError(
-                f"{filename}: expected columns {expected}, got {reader.fieldnames}"
-            )
-        return [
-            (line_number, row)
-            for line_number, row in enumerate(reader, start=2)
-            if row is not None
-        ]
+        reader = csv.reader(stream, strict=True)
+        try:
+            header = next(reader, None)
+            if tuple(header or ()) != expected:
+                raise InputDataError(f"data/{filename} row 1: expected columns {expected}")
+            while True:
+                line_number = reader.line_num + 1
+                row = next(reader, None)
+                if row is None:
+                    break
+                if not row:
+                    continue
+                if len(row) != len(expected):
+                    raise InputDataError(
+                        f"data/{filename} row {line_number}: expected {len(expected)} fields, got {len(row)}"
+                    )
+                rows.append((line_number, dict(zip(expected, row))))
+        except (csv.Error, UnicodeDecodeError) as exc:
+            raise InputDataError(f"data/{filename} row {reader.line_num}: invalid CSV: {exc}") from exc
+    return rows
+
+
+def _date(value: str, source: SourceRef) -> date:
+    try:
+        parsed = date.fromisoformat(value)
+        if value != parsed.isoformat():
+            raise ValueError("expected YYYY-MM-DD")
+        return parsed
+    except (ValueError, TypeError) as exc:
+        raise InputDataError(f"{source.file} row {source.row}: invalid ISO date {value!r}") from exc
+
+
+def _nonnegative_amount(row: dict[str, str], source: SourceRef) -> Decimal:
+    amount = _decimal(row["amount"], field="amount", source=source)
+    if amount < 0:
+        raise InputDataError(f"{source.file} row {source.row}: amount must be nonnegative with dr_cr")
+    return amount
 
 
 def _original_values(row: dict[str, str]) -> tuple[tuple[str, str], ...]:
@@ -138,7 +167,7 @@ def _load_entities(data_dir: Path) -> dict[str, Entity]:
             else None
         )
         acquisition_date = (
-            date.fromisoformat(row["acquisition_date"])
+            _date(row["acquisition_date"], source)
             if row["acquisition_date"]
             else None
         )
@@ -261,7 +290,9 @@ def _load_trial_balances(
             elif entity.entity_id == "IN":
                 account_code = row["ledger_code"]
                 account_name = row["ledger_name"]
-                amount = _decimal(row["amount"], field="amount", source=source)
+                if row["period"] != "FY25 YTD":
+                    raise InputDataError(f"{source.file} row {source.row}: unsupported India reporting period {row['period']!r}")
+                amount = _nonnegative_amount(row, source)
                 if row["dr_cr"] == "Dr":
                     balance = amount
                 elif row["dr_cr"] == "Cr":
@@ -299,7 +330,7 @@ def _load_monthly(data_dir: Path) -> tuple[MonthlyAmount, ...]:
             raise InputDataError(
                 f"{source.file} row {row_number}: invalid month {row['month']!r}"
             ) from exc
-        amount = _decimal(row["amount"], field="amount", source=source)
+        amount = _nonnegative_amount(row, source)
         if row["dr_cr"] == "Dr":
             balance = amount
         elif row["dr_cr"] == "Cr":
@@ -331,7 +362,7 @@ def _load_controls(data_dir: Path) -> tuple[SubledgerControl, ...]:
                 control_total=_decimal(
                     row["control_total"], field="control_total", source=source
                 ),
-                as_of=date.fromisoformat(row["as_of"]),
+                as_of=_date(row["as_of"], source),
                 source=source,
             )
         )
@@ -340,7 +371,18 @@ def _load_controls(data_dir: Path) -> tuple[SubledgerControl, ...]:
 
 def _load_journals(data_dir: Path) -> tuple[Journal, ...]:
     path = data_dir / "adjustments.json"
-    payload: Any = json.loads(path.read_text(encoding="utf-8"))
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise InputDataError(f"data/adjustments.json: duplicate JSON key {key!r}")
+            result[key] = value
+        return result
+
+    try:
+        payload: Any = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    except json.JSONDecodeError as exc:
+        raise InputDataError(f"data/adjustments.json row {exc.lineno}: invalid JSON") from exc
     if not isinstance(payload, dict) or not isinstance(payload.get("entries"), list):
         raise InputDataError("adjustments.json must contain an entries array")
     journals: list[Journal] = []
@@ -348,20 +390,27 @@ def _load_journals(data_dir: Path) -> tuple[Journal, ...]:
     for entry in payload["entries"]:
         if not isinstance(entry, dict) or not {"id", "entity", "date", "description", "prepared_by", "lines"} <= entry.keys() or not isinstance(entry["lines"], list):
             raise InputDataError("data/adjustments.json: journal entry missing required fields or lines array")
-        journal_id = str(entry["id"])
+        if any(not isinstance(entry[field], str) or not entry[field].strip()
+               for field in ("id", "entity", "date", "prepared_by")) or not isinstance(entry["description"], str):
+            raise InputDataError("data/adjustments.json: journal identifiers, date and preparer must be nonempty strings; description must be a string")
+        journal_id = entry["id"]
         if journal_id in seen_ids:
-            raise InputDataError(f"duplicate journal id {journal_id!r}")
+            raise InputDataError(f"data/adjustments.json: duplicate journal id {journal_id!r}")
         seen_ids.add(journal_id)
         lines: list[JournalLine] = []
         for index, line in enumerate(entry["lines"], start=1):
             source = SourceRef("data/adjustments.json", record_id=journal_id)
             if not isinstance(line, dict) or not {"account", "debit", "credit"} <= line.keys():
                 raise InputDataError(f"data/adjustments.json {journal_id} line {index}: missing account, debit or credit field")
+            if not isinstance(line["account"], str) or not line["account"].strip() or (
+                line.get("memo") is not None and not isinstance(line["memo"], str)
+            ):
+                raise InputDataError(f"data/adjustments.json {journal_id} line {index}: invalid account or memo type")
             if not isinstance(line["debit"], str) or not isinstance(
                 line["credit"], str
             ):
                 raise InputDataError(
-                    f"{journal_id} line {index}: debit and credit must be decimal strings"
+                    f"data/adjustments.json {journal_id} line {index}: debit and credit must be decimal strings"
                 )
             lines.append(
                 JournalLine(
@@ -384,7 +433,7 @@ def _load_journals(data_dir: Path) -> tuple[Journal, ...]:
             Journal(
                 journal_id=journal_id,
                 entity_id=str(entry["entity"]),
-                journal_date=date.fromisoformat(entry["date"]),
+                journal_date=_date(entry["date"], SourceRef("data/adjustments.json", record_id=journal_id)),
                 description=str(entry["description"]),
                 prepared_by=str(entry["prepared_by"]),
                 lines=tuple(lines),
@@ -430,7 +479,7 @@ def _load_intercompany(data_dir: Path) -> tuple[IntercompanyRecord, ...]:
                 reporting_entity=row["reporting_entity"],
                 counterparty=row["counterparty"],
                 doc_ref=row["doc_ref"],
-                doc_date=date.fromisoformat(row["doc_date"]),
+                doc_date=_date(row["doc_date"], source),
                 doc_currency=row["doc_currency"],
                 doc_amount=_decimal(
                     row["doc_amount"], field="doc_amount", source=source
@@ -463,7 +512,7 @@ def _load_prior_year(data_dir: Path) -> tuple[PriorYearGroupAmount, ...]:
                 amount_gbp=_decimal(
                     row["amount_gbp"], field="amount_gbp", source=source
                 ),
-                as_of=date.fromisoformat(row["as_of"]),
+                as_of=_date(row["as_of"], source),
                 note=row["note"],
                 source=source,
             )
@@ -476,6 +525,13 @@ def load_bundle(data_dir: Path) -> InputBundle:
     data_dir = data_dir.resolve()
     from nwg_consolidation.acquisition import read_acquisition_evidence
 
+    # This prototype implements the supplied FY2024 policy version, not an
+    # interpreter for arbitrary accounting policies. Ignore formatting-only
+    # whitespace changes; require review for any substantive policy change.
+    policy = (data_dir / "group_policies.md").read_text(encoding="utf-8-sig")
+    policy_digest = hashlib.sha256(" ".join(policy.split()).encode("utf-8")).hexdigest()
+    if policy_digest != "362b094c198427ca35d30b2a66f34d08ea91352fc9da81e08491809bfac3dfac":
+        raise InputDataError("data/group_policies.md: unsupported accounting policy version; review and implement policy changes before reporting")
     entities = _load_entities(data_dir)
     group_accounts = _load_group_accounts(data_dir)
     mappings = _load_mappings(data_dir, group_accounts)

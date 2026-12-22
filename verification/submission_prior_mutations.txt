@@ -1,0 +1,214 @@
+Audit data copies, reports, and logs: /workspace/scratch/d3c7a0ba92e6/final_audit/source/assigment/Northwind_TakeHome_v2/northwind_audit__w2gp_67
+=== Original independent calculation ===
+FX INR per GBP spot, H2, close: 105.446655 107.791800 107.281860
+Raw TB sums: {'US': Decimal('0.00'), 'UK': Decimal('0.00'), 'IN': Decimal('0.00')}
+Journal counts: 14 2 4
+Adjusted TB sums: {'US': Decimal('0.00'), 'UK': Decimal('0.00'), 'IN': Decimal('0.00')}
+India raw July-Dec revenue, raw profit, adjusted profit: 437000000.00 42000000.00 32800000.00
+India preacquisition monthly profit: 18000000.00
+India raw and adjusted net assets from BS 720000000.00 710800000.00
+US revenue: 14397496.09
+UK revenue: 9850000.00
+India revenue: 4054111.72
+Group external revenue: 28301607.81
+NCI share of profit: 60858.06
+NCI at completion: 1285958.29
+NCI closing from asset-liability method: 1325107.53
+Goodwill closing: 1375815.07
+Goodwill acquisition: 1399759.91
+India net asset CTA: -108544.12
+India goodwill CTA: -23944.83
+India owners CTA: -110780.13
+India NCI CTA: -21708.82
+IC original: 20066.42
+IC remeasurement: 11957.88
+IC residual: 8108.54
+IC matched PL residual: 2124.83
+IC full PL residual: 10074.75
+US adjusted profit before group entries: 1490023.47
+UK adjusted profit before group entries: 1032092.28
+IN adjusted profit before group entries: 304290.31
+Recomputed provisional grouped P&L (debit/credit signs):
+4100: -28301607.81
+4200: -7949.92
+5100: 15216592.61
+6100: 5377709.98
+6200: 789466.86
+6300: 0.00
+6400: 1010034.30
+6500: 1739154.56
+7100: 300580.07
+7300: 9833.05
+8100: 1051738.12
+Supported-ledger provisional profit, NOT final: 2814448.18
+Recomputed provisional grouped BS (debit/credit signs):
+1100: 7810225.90
+1200: 6665436.66
+1250: 8108.54
+1300: 3218502.18
+1400: 497942.01
+1500: 13174020.23
+1510: -4166669.11
+1600: 1013567.44
+1610: 0.00
+1700: 1375815.07
+2100: -4104779.23
+2150: 0.00
+2200: -923226.34
+2300: -483272.15
+2400: -770007.16
+2500: -3911844.93
+Provisional asset sum, including carried-forward SGD and UK investment: 29596948.92
+Provisional liability sum: 10193129.80
+
+=== baseline exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7810225.9, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1107945.57
+Archived outputs match after normalizing line endings:
+balance_sheet.json True
+changes_in_equity.json True
+consolidated_tb.csv True
+control_figures_mp.json True
+eliminations.csv True
+issues.json True
+profit_and_loss.json True
+
+=== sgd_closing_added exit= 0 outputs= 7
+Validation checks: 41 passed, 6 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_us.csv:9: total_assets is null: UK historical acquisition evidence is unavailable, so the remaining UK investment and any historical goodwill cannot be reconciled.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': 20000.0, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': 12843.05, '1100': 7807215.9, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1107945.57
+
+=== balanced_us_sale exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28401607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28401607.81, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7912221.12, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1109940.78
+
+=== missing_uk_sales_mapping exit= 1 outputs= 1
+BLOCKED: input:unmapped_trial_balance_account:c1b5f11b8930
+BLOCKED EVIDENCE: unmapped_trial_balance_account data/tb_uk.csv:16 -9850000.00 GBP UK account 4000 (Sales) has no valid group mapping
+
+=== wrong_valid_mapping exit= 1 outputs= 1
+BLOCKED: input:suspect_account_mapping:489b9d194964
+BLOCKED EVIDENCE: suspect_account_mapping data/map_uk.csv:16 -9850000.00 GBP UK 4000 (Sales) maps to 6500, but the unique account name/known alias supports 4100; review required
+
+=== full_matched_ic exit= 0 outputs= 7
+Validation checks: 43 passed, 5 findings (0 blocking)
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 12066.42, 'breakdown': {'remeasurement_gbp': 12066.42, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 0.0, 'matched_pnl_residual_gbp': 2074.75, 'full_pnl_residual_gbp': 2074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 0.0, '6300': 0.0, '7300': 9991.67, '1100': 7810225.9, '1250': 0.0, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1107945.57
+
+=== wrong_ic_counterparty exit= 1 outputs= 1
+BLOCKED: intercompany_document:UK:INV-US-2201
+BLOCKED EVIDENCE: intercompany_invalid_document data/intercompany.csv:7 157460.00 USD INV-US-2201: inconsistent counterparty, booked/document currency, reporting date or amount
+
+=== wrong_uk_booked exit= 1 outputs= 1
+BLOCKED: intercompany_uk_payable; intercompany_uk_expense
+BLOCKED EVIDENCE: intercompany_tb_mismatch data/tb_uk.csv:10 -50000.00 GBP UK TB 2150: 490707.72 GBP; invoices: 540707.72 GBP
+BLOCKED EVIDENCE: intercompany_tb_mismatch data/tb_uk.csv:22 -50000.00 GBP UK TB 6300: 490707.72 GBP; invoices: 540707.72 GBP
+
+=== missing_inr_h2_rate exit= 1 outputs= 1
+BLOCKED: input:required_fx_rate_missing:fb4c50cb523f
+BLOCKED EVIDENCE: required_fx_rate_missing data/fx_rates.csv#GBP/INR:h2_average None INR No valid GBP/INR h2_average rate or supported cross-rate; consolidation blocked
+
+=== conflicting_ownership exit= 1 outputs= 1
+BLOCKED: input:acquisition_ownership_conflict:472b6c1e34f5
+BLOCKED EVIDENCE: acquisition_ownership_conflict data/entities.csv:4 None None India entity ownership 70 differs from or is incompatible with acquisition note 80%
+
+=== conflicting_acq_date exit= 1 outputs= 1
+BLOCKED: input:acquisition_date_conflict:9af78a2739a6
+BLOCKED EVIDENCE: acquisition_date_conflict data/entities.csv:4 None None India entity acquisition date 2024-10-01 differs from completion note 2024-07-01
+
+=== monthly_missing_december_duplicate_june exit= 1 outputs= 1
+BLOCKED: input:duplicate_monthly_record:15470b691ba6; input:missing_monthly_period:591f0a8231cf; input:pre_acquisition_profit_mismatch:2aaff95c835b
+BLOCKED EVIDENCE: duplicate_monthly_record data/in_pl_monthly.csv:10 -78660000.00 INR duplicate India P&L record for IN-REV in 2024-06
+BLOCKED EVIDENCE: pre_acquisition_profit_mismatch data/acquisition_note.md#pre-acquisition profit 78660000.00 INR April–June monthly profit 96660000.00 INR differs from completion profit 18000000 INR
+BLOCKED EVIDENCE: missing_monthly_period data/in_pl_monthly.csv#IN-REV None INR India IN-REV is missing monthly rows: 2024-12
+
+=== invalid_journal_negative exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 13, 'rejected': 3, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7810225.9, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1109272.59
+JE-001 issue records: [{'issue_id': '8c85d9a0e0f9', 'classification': 'invalid_journal_line', 'system_action': 'blocked', 'amount': '85000.00', 'currency': 'USD', 'source': 'data/adjustments.json:2#JE-001', 'message': 'JE-001 line 2: debit 0.00, credit -85000.00', 'journal_disposition': 'reject'}, {'issue_id': 'ed622e903ecd', 'classification': 'invalid_journal_line', 'system_action': 'blocked', 'amount': '85000.00', 'currency': 'USD', 'source': 'data/adjustments.json:1#JE-001', 'message': 'JE-001 line 1: debit -85000.00, credit 0.00', 'journal_disposition': 'reject'}]
+
+=== parent_share_issue exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 15, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7910225.9, '1250': 8108.54, '2150': 0.0, '3100': 1350000.0}
+net rounded TB: 1107945.57
+
+=== valid_fx_change exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1277199.79, 'goodwill_closing': 1326074.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 1599.97, 'breakdown': {'remeasurement_gbp': -6215.41, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 7815.38, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': -8340.24, '1100': 7573518.87, '1250': 7815.38, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 828085.12
+
+=== valid_spot_precision exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 60858.06, 'nci_closing': 1325107.53, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7810225.9, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1107428.13
+
+=== valid_india_journal_change exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28301607.81, 'group_profit': None, 'profit_owners': None, 'profit_nci': 59002.63, 'nci_closing': 1323243.28, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28301607.81, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7810225.9, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1109801.00
+
+=== balanced_india_sales exit= 0 outputs= 7
+Validation checks: 40 passed, 7 findings (0 blocking)
+ISSUE IC-INV-US-2291 [missing_counterparty_record] data/intercompany.csv:6 amount=10160.00 USD: INV-US-2291 is recorded by US but has no UK-side invoice or receipt evidence; no UK transit accrual or elimination is posted without that support
+ISSUE UK-SGD-CLOSING-RATE [missing_evidence] data/tb_uk.csv:3 amount=40000.00 SGD: GBP/SGD closing rate is absent; SGD cash is not retranslated
+ISSUE CONTROL-TOTAL_ASSETS [indeterminate_control_figure] data/tb_uk.csv:3: total_assets is null: the GBP/SGD closing rate is missing, so UK SGD cash cannot be translated at the required closing rate.
+ISSUE CONTROL-SGD_BANK_GBP [indeterminate_control_figure] data/tb_uk.csv:3: sgd_bank_gbp is null: the GBP/SGD closing rate is not supplied.
+controls: {'group_revenue': 28310884.95, 'group_profit': None, 'profit_owners': None, 'profit_nci': 62713.49, 'nci_closing': 1326971.77, 'goodwill_closing': 1375815.07, 'translation_reserve_movement': None, 'total_assets': None, 'total_equity': None, 'intercompany_difference': {'original_difference_gbp': 20066.42, 'breakdown': {'remeasurement_gbp': 11957.88, 'transit_gbp': 0.0}, 'residual_after_supported_adjustments_gbp': 8108.54, 'matched_pnl_residual_gbp': 2124.83, 'full_pnl_residual_gbp': 10074.75}, 'sgd_bank_gbp': None, 'journals': {'posted': 14, 'rejected': 2, 'held': 4}}
+selected: {'4100': 28310884.95, '4200': 7949.92, '6300': 0.0, '7300': 9833.05, '1100': 7819547.14, '1250': 8108.54, '2150': 0.0, '3100': 1250000.0}
+net rounded TB: 1106090.16
+
+=== pre_acquisition_journal exit= 1 outputs= 1
+BLOCKED: india_closing_net_assets_reconciliation
+BLOCKED EVIDENCE: blocking_validation data/acquisition_note.md#india_closing_net_assets_reconciliation None None Adjusted India assets less liabilities 710800000.00 INR; completion plus H2 profit 712650000.00 INR
+BLOCKED EVIDENCE: india_net_assets_mismatch data/tb_in.csv#closing net assets -1850000.00 INR Adjusted closing net assets do not reconcile to completion net assets plus H2 profit; resolve pre-acquisition journals or other equity movements before reporting
+
+=== unbalanced_tb exit= 1 outputs= 1
+BLOCKED: cannot post onto unbalanced source ledger: trial_balance:US
+BLOCKED EVIDENCE: unbalanced_trial_balance data/tb_us.csv:2 1.00 USD US trial balance net is 1.00 USD
+
+Original source-data SHA-256 hashes unchanged.

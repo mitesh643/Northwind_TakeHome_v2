@@ -18,33 +18,46 @@ from nwg_consolidation.models import (
 
 def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal | date | tuple[SourceRef, ...]]:
     text = (data_dir / "acquisition_note.md").read_text(encoding="utf-8")
-    consideration_match = re.search(
-        r"Consideration:\*\*\s*INR\s*([\d,]+)",
-        text,
-        re.IGNORECASE,
-    )
-    interest_match = re.search(
-        r"Interest acquired:\*\*\s*([\d]+(?:\.\d+)?)\%",
-        text,
-        re.IGNORECASE,
-    )
-    date_match = re.search(r"Completion date:\*\*\s*(\d{1,2} [A-Za-z]+ \d{4})", text)
-    if consideration_match is None or interest_match is None or date_match is None:
-        raise ValueError("acquisition note is missing consideration, ownership or completion date")
-    completion_date = datetime.strptime(date_match.group(1), "%d %B %Y").date()
+    # Match whole fields, never a numeric prefix, and reject duplicate evidence.
+    # Scope is cash consideration, book-value net assets and the April-March FY.
+    number = r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?"
+    recognized_lines: set[int] = set()
+
+    def unique(pattern, label):
+        matches = list(re.finditer(pattern, text, re.MULTILINE | re.IGNORECASE))
+        if len(matches) != 1:
+            raise ValueError(f"data/acquisition_note.md: expected exactly one valid {label}")
+        match = matches[0]
+        recognized_lines.add(text.count("\n", 0, match.start()) + 1)
+        return match
+
+    for label in ("Completion date", "Interest acquired", "Consideration"):
+        if len(re.findall(rf"^\s*- \*\*{label}:\*\*", text, re.MULTILINE | re.IGNORECASE)) != 1:
+            raise ValueError(f"data/acquisition_note.md: duplicate or missing {label}")
+    consideration_match = unique(
+        rf"^[ \t]*- \*\*Consideration:\*\*[ \t]*INR[ \t]+({number}), paid in cash on completion by Northwind Inc\.[ \t]*$",
+        "cash consideration")
+    interest_match = unique(
+        r"^[ \t]*- \*\*Interest acquired:\*\*[ \t]*([0-9]+(?:\.[0-9]+)?)% of the equity share capital[ \t]*$",
+        "ownership")
+    date_match = unique(
+        r"^[ \t]*- \*\*Completion date:\*\*[ \t]*(\d{1,2} [A-Za-z]+ \d{4})[ \t]*$",
+        "completion date")
+    try:
+        completion_date = datetime.strptime(date_match.group(1), "%d %B %Y").date()
+    except ValueError as exc:
+        raise ValueError("data/acquisition_note.md: invalid completion date") from exc
+    unique(r"^- Fair values of identifiable assets and liabilities equal their book values\. No fair value adjustments\.[ \t]*$", "book-value fair-value assumption")
+    unique(r"^- Northwind India's financial year runs from 1 April to 31 March\.[ \t]*$", "India financial year")
     sources = [
         SourceRef("data/acquisition_note.md", text.count("\n", 0, match.start()) + 1)
         for match in (date_match, interest_match, consideration_match)
     ]
 
     def table_amount(label: str) -> Decimal:
-        match = re.search(
-            rf"{re.escape(label)}\s*\|\s*(?:\*\*)?([\d,]+)",
-            text,
-            re.IGNORECASE,
-        )
-        if match is None:
-            raise ValueError(f"acquisition note is missing {label}")
+        prefix = rf"^[ \t]*\|[ \t]*{re.escape(label)}[ \t]*\|"
+        unique(prefix, label)
+        match = unique(prefix + rf"[ \t]*(?:\*\*)?({number})(?:\*\*)?[ \t]*\|[ \t]*$", label)
         sources.append(SourceRef("data/acquisition_note.md", text.count("\n", 0, match.start()) + 1))
         return Decimal(match.group(1).replace(",", ""))
 
@@ -54,6 +67,25 @@ def read_acquisition_evidence(data_dir: Path) -> dict[str, Decimal | date | tupl
         "Profit for 1 April to 30 June 2024"
     )
     reported_net_assets = table_amount("**Net assets at completion**")
+    # The current parser supports the supplied book-value acquisition note,
+    # not arbitrary narrative or additional valuation schedules. A valid
+    # no-adjustment sentence cannot override a later contradictory uplift.
+    static_lines = {
+        "# Acquisition of Northwind India Pvt Ltd",
+        "Northwind Inc. recorded the investment in USD at the spot rate on the completion date.",
+        "- **Net assets at completion** (from the completion accounts, INR):",
+        "| Item | INR |",
+        "| --- | --- |",
+    }
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if (line.strip() and line_number not in recognized_lines
+                and " ".join(line.split()) not in static_lines):
+            raise ValueError(
+                f"data/acquisition_note.md row {line_number}: unsupported acquisition evidence; "
+                "additional fair-value adjustments or other changed acquisition facts "
+                "require a reviewed valuation and accounting policy"
+            )
+
     completion_net_assets = (
         share_capital + reserves + pre_acquisition_profit
     )
@@ -113,24 +145,18 @@ def calculate_india_acquisition(
     consideration_usd = consideration_inr / usd_inr_spot
     consideration_gbp = consideration_inr / gbp_inr_spot
 
-    parent_record = next(
-        (
-            record
-            for record in adjusted_ledger
-            if record.entity_id == "US"
-            and record.account_code == "1610"
-        ),
-        None,
-    )
-    if parent_record is not None:
-        difference = parent_amount(parent_record.balance) - parent_amount(consideration_usd)
+    parent_records = [r for r in adjusted_ledger
+                      if r.entity_id == "US" and r.account_code == "1610"]
+    if parent_records:
+        parent_balance = sum((r.balance for r in parent_records), Decimal(0))
+        difference = parent_amount(parent_balance) - parent_amount(consideration_usd)
         checks.append(
             ValidationCheck(
                 name="india_acquisition_consideration",
                 passed=difference == 0,
                 details=(
                     f"calculated consideration {consideration_usd} USD; "
-                    f"TB investment {parent_record.balance} USD"
+                    f"TB investment {parent_balance} USD"
                 ),
                 blocking=True,
             )
@@ -141,7 +167,8 @@ def calculate_india_acquisition(
                     issue_id="INDIA-INVESTMENT-MISMATCH",
                     classification="confirmed_defect",
                     message="US investment 1610 does not reconcile to consideration at the spot rate",
-                    source=parent_record.source,
+                    source=next((r.source for r in parent_records if r.journal_id), parent_records[0].source),
+                    supporting_sources=tuple(r.source for r in parent_records),
                     amount=difference,
                     currency="USD",
                     blocking=True,
@@ -157,6 +184,21 @@ def calculate_india_acquisition(
             )
         )
 
+    for code, field in (("3100", "share_capital_inr"), ("3200", "reserves_inr")):
+        equity_records = [r for r in adjusted_ledger if r.entity_id == "IN" and r.group_code == code]
+        balance = -sum((r.balance for r in equity_records), Decimal(0))
+        expected = evidence[field]
+        if not equity_records or balance != expected:
+            issue = Issue(
+                issue_id=f"INDIA-EQUITY-COMPONENT-{code}", classification="india_equity_component_mismatch",
+                message=f"India adjusted equity {code} of {balance} INR differs from completion evidence {expected} INR",
+                source=next((r.source for r in equity_records if r.journal_id),
+                            equity_records[0].source if equity_records else SourceRef("data/tb_in.csv", record_id=code)),
+                amount=balance - expected, currency="INR", blocking=True,
+                supporting_sources=evidence["source_refs"] + tuple(r.source for r in equity_records),
+            )
+            issues.append(issue)
+            checks.append(ValidationCheck(name=issue.issue_id, passed=False, details=issue.message, blocking=True))
     parent_share = completion_net_assets_inr * share_pct
     nci_completion = completion_net_assets_inr * nci_pct
     goodwill = consideration_inr - parent_share

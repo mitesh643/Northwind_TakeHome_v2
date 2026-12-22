@@ -96,7 +96,7 @@ disposition.
   subsidiary equity balances are not translated at closing and added to group
   share capital; closing retained earnings and total CTA remain null when their
   full movement cannot be supported.
-- External revenue is account 4100 reconciled to the consolidated ledger.
+- In the original bundle, external revenue is account 4100 reconciled to the consolidated ledger. The follow-up implementation recognizes additional Revenue/PL codes outside known internal income 4200, while blocking explicitly internal or related-party labels and unsupported intercompany activity.
   Unmatched intercompany fee income in account 4200 remains visible separately
   and is not included in the external revenue control.
 - UK historical acquisition, investment elimination and goodwill remain isolated
@@ -201,7 +201,10 @@ These refine the existing decisions, without changing the original input data.
 5. **Source-derived acquisition and intercompany values**
    - Alternative: constants or configuration-file values.
    - Trade-off: parsing Markdown/table text is more fragile, but it keeps
-     financial answers traceable to evidence and mutation-sensitive.
+     financial answers traceable to evidence and mutation-sensitive. The final audit
+     additionally chose strict evidence parsing, explicit policy-version guards,
+     aggregate investment elimination and fail-closed handling of novel accounting
+     scenarios instead of guessing their accounting treatment.
    - Accepted suggestion: use supplied evidence rather than invented subtotals.
 
 6. **Explicit intercompany balance and P&L residuals**
@@ -219,8 +222,25 @@ These refine the existing decisions, without changing the original input data.
 
 ## Current environment
 
-The reviewed repository preserves the existing Git history, including the Groq integration and live verification commits. All 134 automated tests and 53 independent financial comparisons passed.
+The reviewed repository preserves the existing Git history, including the Groq integration and live verification commits. All 190 automated tests and 53 independent original-bundle financial comparisons passed in the final audit (56 new regression cases across both hardening rounds).
 
 Original input data and all seven financial outputs remain unchanged. Runtime AI remains optional and advisory only.
 
 Contributing AI conversation records are listed in README.md. The raw chat.json export remains excluded from Git.
+
+### Five-case follow-up decisions
+
+- Use the authoritative group chart rather than a fixed code for external
+  revenue. The chart has no separate external flag; the supported 4200 role is
+  excluded and internal/related-party labels require reviewed elimination
+  evidence. Do not use AI to infer external revenue from descriptions.
+- Reject demonstrably inconsistent zero foreign/GBP carrying balances instead
+  of creating a fictitious full write-off.
+- Respect direct FX priority only after checking redundant same-period rate
+  evidence. Rounding to the direct quote's precision is allowed; a genuine
+  conflict blocks, with all rate sources attached.
+- Do not infer changed acquisition fair values from extra text or table rows.
+  The original book-value case remains supported; require reviewed valuation
+  evidence and appropriate accounting before accepting changed fair values.
+- Maintain the four existing required-acquisition-account checks and explicitly
+  regression-test each with a balanced but incomplete source TB.

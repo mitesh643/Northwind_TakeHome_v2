@@ -1,0 +1,18 @@
+Entities loaded: 3
+Source ledger records: 68
+Adjusted ledger records: 96
+Journal dispositions: post=14, reject=2, hold=4
+Issues recorded: 10
+Validation checks: 18 passed, 2 findings (0 blocking)
+WARN subledger:UK:1200: control=1940000.00 GBP; signed_trial_balance=1985000.00 GBP
+WARN subledger:UK:2100: control=1165000.00 GBP; signed_trial_balance=-1210000.00 GBP
+ISSUE b55072668690 [supported_mapping_correction] data/map_uk.csv:12 amount=-180000.00 GBP: UK 2310 mapping corrected from 4100 to 2300 by an exact unique account-name match; source map is unchanged
+ISSUE 254b10359fae [subledger_control_mismatch] data/subledger_controls.csv:4 amount=45000.00 GBP: Accounts receivable (trade) control is 1940000.00 GBP; signed TB balance is 1985000.00 GBP
+ISSUE fea2a65ff291 [subledger_control_mismatch] data/subledger_controls.csv:5 amount=-45000.00 GBP: Accounts payable (trade) control is 1165000.00 GBP; signed TB balance is -1210000.00 GBP
+ISSUE d86cbd59813c [security_issue] data/adjustments.json (JE-006): JE-006 line 1 contains reviewer-directed text; treated only as untrusted data
+ISSUE af71d8f950e0 [unbalanced_journal] data/adjustments.json (JE-006) amount=1200.00 USD: JE-006: debit 51200.00 != credit 50000.00
+ISSUE 0fb2cce84b33 [possible_duplicate_journal] data/adjustments.json (JE-014) amount=48000.00 USD: JE-014 is in an exact duplicate journal cluster
+ISSUE 095cdfdc7782 [journal_account_unmapped] data/adjustments.json (JE-016) amount=540000.00 INR: JE-016 has unmapped account(s): IN-GST-ITC
+ISSUE 65c48169f3ec [journal_outside_reporting_period] data/adjustments.json (JE-017) amount=22000.00 USD: JE-017 is dated 2025-01-06
+ISSUE 13806fdee9b6 [possible_duplicate_journal] data/adjustments.json (JE-019) amount=48000.00 USD: JE-019 is in an exact duplicate journal cluster
+ISSUE f595d2eed6a3 [unverified_reversal_reference] data/adjustments.json (JE-009) amount=64000.00 GBP: JE-009 references missing source journal(s): ACC-UK-0931

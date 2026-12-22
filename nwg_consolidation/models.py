@@ -261,6 +261,7 @@ class Phase2Result:
     intercompany: IntercompanyReconciliation
     issues: tuple[Issue, ...]
     checks: tuple[ValidationCheck, ...]
+    external_revenue_codes: tuple[str, ...] = ("4100",)
 
 
 @dataclass(frozen=True)
